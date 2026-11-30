@@ -57,7 +57,7 @@ export function ArchivedIdeasList({
       ) : (
         <div className="space-y-3">
           {ideas.map((idea) => (
-            <div key={idea.id} className="list-item flex items-center gap-4">
+            <div key={idea.id} className="board-card flex items-center gap-4">
               <Link href={`/ideas/${idea.id}`} className="min-w-0 flex-1 no-underline">
                 <div className="flex items-start justify-between gap-3"><h2 className="truncate text-sm font-black leading-6 text-ink">{idea.title}</h2><StatusPill status={idea.status} /></div>
                 <div className="mt-2 flex items-center justify-between gap-3 text-xs font-semibold text-slate"><span>{targetLabels[idea.target]}</span><span className="shrink-0">归档于 {ideaDate(idea)}</span></div>

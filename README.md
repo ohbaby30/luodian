@@ -12,8 +12,6 @@
 [![Docker](https://img.shields.io/badge/Docker-Compose%20Ready-1d8fb8?style=flat-square)](./compose.yml)
 [![License](https://img.shields.io/badge/License-MIT-c1e6d2?style=flat-square)](./LICENSE)
 
-[查看 5 套赛博风 UI 交互原型](./demo/ui-demos.html)（当前已落地 **04 赛博白昼看板**）
-
 </div>
 
 ---
@@ -28,6 +26,14 @@
 | 一次抛出十几个技术与业务混杂的反问，回答体验割裂 | 技术细节自动分流给目标 AI，**每轮只问一个**真正改变方向的问题 |
 | 历史追问、上下文和个人偏好散落在不同对话窗口 | 全程沉淀**个人规则档案**、**多轮追问记录**、**分析快照**与**提示词版本** |
 | 必须答完所有细枝末节才能往下走，容易卡死 | 支持**手动委派**与二次确认后的**强制收口**，未确认项自动标记保守默认值 |
+
+---
+
+## 界面预览
+
+![首页三列看板](./assets/preview-home.png)
+
+![想法澄清工作台](./assets/preview-detail.png)
 
 ---
 

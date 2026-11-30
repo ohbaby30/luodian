@@ -105,7 +105,7 @@ export default function HomeClient() {
                 <div className="idea-empty">暂无</div>
               ) : (
                 column.items.map((idea) => (
-                  <Link key={idea.id} href={`/ideas/${idea.id}`} className="list-item">
+                  <Link key={idea.id} href={`/ideas/${idea.id}`} className="board-card">
                     <div className="flex items-start justify-between gap-2.5">
                       <h3 className="text-sm font-black leading-5 text-ink">{idea.title}</h3>
                       <StatusPill status={idea.status} />
