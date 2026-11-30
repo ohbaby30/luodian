@@ -8,7 +8,11 @@ export const runtime = "nodejs";
 export function GET(request: NextRequest) {
   const unauthorized = requireAuth(request);
   if (unauthorized) return unauthorized;
-  return NextResponse.json({ ideas: listArchivedIdeas() });
+  try {
+    return NextResponse.json({ ideas: listArchivedIdeas() });
+  } catch (error) {
+    return errorResponse(error);
+  }
 }
 
 export function DELETE(request: NextRequest) {

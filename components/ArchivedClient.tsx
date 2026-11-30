@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ErrorNotice, Loading, StatusPill, targetLabels } from "./Ui";
+import { ErrorNotice, Loading, StatusPill, isAuthRequired, targetLabels } from "./Ui";
 import type { PromptTarget } from "@/lib/contracts";
 
 export type ArchivedIdea = {
@@ -87,12 +87,16 @@ export default function ArchivedClient() {
     let cancelled = false;
     fetch("/api/archived-ideas")
       .then(async (response) => {
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
+        if (isAuthRequired(response, data)) {
+          window.location.href = "/login";
+          return null;
+        }
         if (!response.ok) throw new Error(data.error || "无法读取已归档想法。");
         return data;
       })
       .then((data) => {
-        if (!cancelled) setIdeas(data.ideas ?? []);
+        if (!cancelled && data) setIdeas(data.ideas ?? []);
       })
       .catch((error) => {
         if (!cancelled) setLoadError(error instanceof Error ? error.message : "无法读取已归档想法。");
@@ -110,7 +114,8 @@ export default function ArchivedClient() {
     setFeedback(null);
     try {
       const response = await fetch(`/api/archived-ideas/${encodeURIComponent(idea.id)}`, { method: "DELETE" });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (isAuthRequired(response, data)) { window.location.href = "/login"; return; }
       if (!response.ok) throw new Error(data.error || "删除已归档想法失败。");
       setIdeas((current) => current.filter((item) => item.id !== idea.id));
       setFeedback({ kind: "success", message: `已删除“${idea.title}”。` });
@@ -128,7 +133,8 @@ export default function ArchivedClient() {
     setFeedback(null);
     try {
       const response = await fetch("/api/archived-ideas", { method: "DELETE" });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (isAuthRequired(response, data)) { window.location.href = "/login"; return; }
       if (!response.ok) throw new Error(data.error || "删除全部已归档想法失败。");
       setIdeas([]);
       setFeedback({ kind: "success", message: `已删除 ${data.deletedCount ?? ideas.length} 条已归档想法。` });

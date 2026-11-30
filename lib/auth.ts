@@ -9,7 +9,7 @@ export function isAuthenticated(request: NextRequest): boolean {
 
 export function requireAuth(request: NextRequest): NextResponse | null {
   if (isAuthenticated(request)) return null;
-  return NextResponse.json({ error: "请先登录落点。" }, { status: 401 });
+  return NextResponse.json({ error: "请先登录落点。", code: "auth_required" }, { status: 401 });
 }
 
 export function attachSession(response: NextResponse): NextResponse {

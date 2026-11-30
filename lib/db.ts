@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+import { clearKeyCache } from "./crypto";
 
 export type SqlParam = string | number | null | Uint8Array;
 
@@ -18,6 +19,7 @@ export function getDataDir(): string {
 function initializeDatabase(db: DatabaseSync): void {
   db.exec(`
     PRAGMA journal_mode = WAL;
+    PRAGMA busy_timeout = 5000;
     PRAGMA foreign_keys = ON;
 
     CREATE TABLE IF NOT EXISTS settings (
@@ -142,6 +144,7 @@ export function closeDb(): void {
   globalForLuodian.luodianDb?.close();
   delete globalForLuodian.luodianDb;
   delete globalForLuodian.luodianDbPath;
+  clearKeyCache();
 }
 
 export function nowIso(): string {
@@ -156,7 +159,11 @@ export function withTransaction<T>(callback: () => T): T {
     db.exec("COMMIT");
     return result;
   } catch (error) {
-    db.exec("ROLLBACK");
+    try {
+      db.exec("ROLLBACK");
+    } catch {
+      // Ignore rollback errors if the transaction was already rolled back by SQLite.
+    }
     throw error;
   }
 }

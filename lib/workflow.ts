@@ -5,6 +5,8 @@ import {
   answerTurn,
   delegateTurn,
   getIdea,
+  getLatestAnalysisSnapshotId,
+  getRawLatestAnalysisJson,
   getSettings,
   listPrompts,
   listTurns,
@@ -69,6 +71,70 @@ function addDelegatedTurn(analysis: AnalysisResult, turn: TurnRecord): AnalysisR
   };
 }
 
+function assertActiveIdea(idea: IdeaRecord): void {
+  if (idea.archivedAt !== null || idea.status === "archived") {
+    throw new Error("这条想法已归档，不能继续分析或收口。");
+  }
+}
+
+function requireMutableIdea(ideaId: string): IdeaRecord {
+  const idea = getIdea(ideaId);
+  if (!idea) throw new Error("找不到这个想法。");
+  assertActiveIdea(idea);
+  return idea;
+}
+
+export class WorkflowConflictError extends Error {
+  readonly status = 409;
+
+  constructor(message: string) {
+    super(message);
+    this.name = "WorkflowConflictError";
+  }
+}
+
+type IdeaRevision = {
+  providerKind: ProviderKind | null;
+  snapshotId: string | null;
+  rawAnalysisJson: string | null;
+  turnsFingerprint: string;
+};
+
+function turnsFingerprint(turns: TurnRecord[]): string {
+  return turns.map((turn) => `${turn.id}:${turn.resolution}:${turn.answer ?? ""}`).join("\n");
+}
+
+function captureIdeaRevision(ideaId: string, turns: TurnRecord[] = listTurns(ideaId)): IdeaRevision {
+  const idea = getIdea(ideaId);
+  return {
+    providerKind: idea?.providerKind ?? null,
+    snapshotId: getLatestAnalysisSnapshotId(ideaId),
+    rawAnalysisJson: getRawLatestAnalysisJson(ideaId),
+    turnsFingerprint: turnsFingerprint(turns),
+  };
+}
+
+function assertIdeaRevisionUnchanged(ideaId: string, expected: IdeaRevision, providerKind: ProviderKind): void {
+  const latestIdea = requireMutableIdea(ideaId);
+  if (latestIdea.providerKind && latestIdea.providerKind !== providerKind) {
+    throw new WorkflowConflictError("这个想法已经绑定其他 AI 接口，不能在并发处理中覆盖。");
+  }
+  if (
+    (latestIdea.providerKind ?? null) !== expected.providerKind
+    || getLatestAnalysisSnapshotId(ideaId) !== expected.snapshotId
+    || getRawLatestAnalysisJson(ideaId) !== expected.rawAnalysisJson
+    || turnsFingerprint(listTurns(ideaId)) !== expected.turnsFingerprint
+  ) {
+    throw new WorkflowConflictError("这个想法在当前操作期间已更新，请刷新后重试。");
+  }
+}
+
+function assertPendingTurn(ideaId: string, turnId: string): void {
+  const currentTurn = listTurns(ideaId).find((item) => item.id === turnId);
+  if (!currentTurn) throw new Error("找不到这条问题。");
+  if (turnResolution(currentTurn) !== "pending") throw new Error("这条问题已经处理过了。");
+}
+
 export function assertFinalizable(analysis: AnalysisResult, turns: Array<Pick<TurnRecord, "answer"> & Partial<Pick<TurnRecord, "resolution">>>): void {
   const coreMissing = analysis.analysisVersion >= 2 && analysis.closureMode === "normal" && !isCoreComplete(analysis);
   const unresolvedDecisions = analysis.gaps.length > 0 || analysis.openDecisions.length > 0;
@@ -77,8 +143,9 @@ export function assertFinalizable(analysis: AnalysisResult, turns: Array<Pick<Tu
   }
 }
 
-function persistAnalysisAndNextQuestion(ideaId: string, analysis: AnalysisResult, providerKind: ProviderKind): void {
+function persistAnalysisAndNextQuestion(ideaId: string, analysis: AnalysisResult, providerKind: ProviderKind, expectedRevision: IdeaRevision): void {
   withTransaction(() => {
+    assertIdeaRevisionUnchanged(ideaId, expectedRevision, providerKind);
     setIdeaProviderKind(ideaId, providerKind);
     saveAnalysis(ideaId, analysis);
     const turns = listTurns(ideaId);
@@ -89,12 +156,13 @@ function persistAnalysisAndNextQuestion(ideaId: string, analysis: AnalysisResult
 }
 
 export async function analyzeAndPersist(ideaId: string, requestedProviderKind?: ProviderKind): Promise<WorkflowSnapshot> {
-  const idea = getIdea(ideaId);
-  if (!idea) throw new Error("找不到这个想法。");
+  const idea = requireMutableIdea(ideaId);
   const settings = getSettings();
   const providerKind = resolveProviderKind(settings, idea.providerKind, requestedProviderKind);
-  const analysis = await analyzeIdea({ rawIdea: idea.rawText, turns: listTurns(ideaId), profile: settings.profile, settings, providerKind });
-  persistAnalysisAndNextQuestion(ideaId, analysis, providerKind);
+  const turns = listTurns(ideaId);
+  const expectedRevision = captureIdeaRevision(ideaId, turns);
+  const analysis = await analyzeIdea({ rawIdea: idea.rawText, turns, profile: settings.profile, settings, providerKind });
+  persistAnalysisAndNextQuestion(ideaId, analysis, providerKind, expectedRevision);
   return snapshot(ideaId);
 }
 
@@ -106,11 +174,13 @@ export async function answerAndAnalyze(ideaId: string, turnId: string, answer: s
   if (turnResolution(turn) !== "pending") throw new Error("这条问题已经处理过了。");
   const proposedTurns = turns.map((item) => item.id === turnId ? { ...item, answer: answer.trim(), resolution: "answered" as const } : item);
   const settings = getSettings();
-  const idea = getIdea(ideaId);
-  if (!idea) throw new Error("找不到这个想法。");
+  const idea = requireMutableIdea(ideaId);
   const providerKind = resolveProviderKind(settings, idea.providerKind);
+  const expectedRevision = captureIdeaRevision(ideaId, turns);
   const analysis = await analyzeIdea({ rawIdea: idea.rawText, turns: proposedTurns, profile: settings.profile, settings, providerKind });
   withTransaction(() => {
+    assertIdeaRevisionUnchanged(ideaId, expectedRevision, providerKind);
+    assertPendingTurn(ideaId, turnId);
     setIdeaProviderKind(ideaId, providerKind);
     answerTurn(turnId, answer);
     saveAnalysis(ideaId, analysis);
@@ -129,14 +199,16 @@ export async function delegateAndAnalyze(ideaId: string, turnId: string): Promis
   if (turnResolution(turn) !== "pending") throw new Error("这条问题已经处理过了。");
   const proposedTurns = turns.map((item) => item.id === turnId ? { ...item, answer: null, resolution: "delegated" as const } : item);
   const settings = getSettings();
-  const idea = getIdea(ideaId);
-  if (!idea) throw new Error("找不到这个想法。");
+  const idea = requireMutableIdea(ideaId);
   const providerKind = resolveProviderKind(settings, idea.providerKind);
+  const expectedRevision = captureIdeaRevision(ideaId, turns);
   const analysis = addDelegatedTurn(
     await analyzeIdea({ rawIdea: idea.rawText, turns: proposedTurns, profile: settings.profile, settings, providerKind }),
     turn,
   );
   withTransaction(() => {
+    assertIdeaRevisionUnchanged(ideaId, expectedRevision, providerKind);
+    assertPendingTurn(ideaId, turnId);
     setIdeaProviderKind(ideaId, providerKind);
     delegateTurn(turnId);
     saveAnalysis(ideaId, analysis);
@@ -187,15 +259,18 @@ export async function finalizeIdea(input: {
   target: PromptTarget;
   includeExtensions: boolean;
 }): Promise<{ prompt: PromptRecord; snapshot: WorkflowSnapshot }> {
-  const idea = getIdea(input.ideaId);
-  if (!idea?.latestAnalysis) throw new Error("请先完成一次想法分析。");
+  const idea = requireMutableIdea(input.ideaId);
+  if (!idea.latestAnalysis) throw new Error("请先完成一次想法分析。");
   const settings = getSettings();
   const analysis = idea.latestAnalysis;
+  const turns = listTurns(input.ideaId);
   const providerKind = resolveProviderKind(settings, idea.providerKind);
-  assertFinalizable(analysis, listTurns(input.ideaId));
+  assertFinalizable(analysis, turns);
+  const expectedRevision = captureIdeaRevision(input.ideaId, turns);
   const blueprint = blueprintFor({ idea, analysis, target: input.target, includeExtensions: input.includeExtensions });
   const content = await polishPrompt({ blueprint, settings, providerKind });
   const prompt = withTransaction(() => {
+    assertIdeaRevisionUnchanged(input.ideaId, expectedRevision, providerKind);
     setIdeaProviderKind(input.ideaId, providerKind);
     return savePrompt({ ideaId: input.ideaId, target: input.target, content, analysis, includeExtensions: input.includeExtensions });
   });
@@ -207,15 +282,17 @@ export async function forceFinalizeIdea(input: {
   target: PromptTarget;
   includeExtensions: boolean;
 }): Promise<{ prompt: PromptRecord; snapshot: WorkflowSnapshot }> {
-  const idea = getIdea(input.ideaId);
-  if (!idea?.latestAnalysis) throw new Error("请先完成一次想法分析。");
+  const idea = requireMutableIdea(input.ideaId);
+  if (!idea.latestAnalysis) throw new Error("请先完成一次想法分析。");
   const settings = getSettings();
   const turns = listTurns(input.ideaId);
   const providerKind = resolveProviderKind(settings, idea.providerKind);
+  const expectedRevision = captureIdeaRevision(input.ideaId, turns);
   const forcedAnalysis = forceCloseAnalysis(idea.latestAnalysis, turns);
   const blueprint = blueprintFor({ idea, analysis: forcedAnalysis, target: input.target, includeExtensions: input.includeExtensions });
   const content = await polishPrompt({ blueprint, settings, providerKind });
   const prompt = withTransaction(() => {
+    assertIdeaRevisionUnchanged(input.ideaId, expectedRevision, providerKind);
     setIdeaProviderKind(input.ideaId, providerKind);
     saveAnalysis(input.ideaId, forcedAnalysis);
     return savePrompt({ ideaId: input.ideaId, target: input.target, content, analysis: forcedAnalysis, includeExtensions: input.includeExtensions });

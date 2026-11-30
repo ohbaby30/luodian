@@ -14,13 +14,16 @@ export default function HomeClient() {
 
   useEffect(() => {
     fetch("/api/bootstrap")
-      .then((response) => response.json())
-      .then((data) => {
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data || typeof data.initialized !== "boolean") {
+          throw new Error(data?.error || "无法读取落点状态。");
+        }
         if (!data.initialized) window.location.href = "/setup";
         else if (!data.authenticated) window.location.href = "/login";
         else setState({ loading: false, ideas: data.ideas ?? [] });
       })
-      .catch(() => setState({ loading: false, ideas: [], error: "无法读取落点状态。" }));
+      .catch((error) => setState({ loading: false, ideas: [], error: error instanceof Error ? error.message : "无法读取落点状态。" }));
   }, []);
 
   if (state.loading) return <main className="shell"><div className="shell-inner pt-32"><Loading label="正在打开落点…" /></div></main>;

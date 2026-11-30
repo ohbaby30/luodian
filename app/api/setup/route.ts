@@ -3,7 +3,7 @@ import { z } from "zod";
 import { attachSession } from "@/lib/auth";
 import { hashPassword } from "@/lib/crypto";
 import { errorResponse } from "@/lib/http";
-import { isProviderConfigured, normalizeProviderProfile } from "@/lib/provider";
+import { isProviderConfigured, normalizeProviderProfile, providerKindLabels, providerKinds } from "@/lib/provider";
 import { getSettings, saveInitialSettings } from "@/lib/repository";
 
 export const runtime = "nodejs";
@@ -29,13 +29,26 @@ const setupSchema = z.object({
   providerOptions: providerProfileInput.shape.providerOptions,
 }).superRefine((value, context) => {
   if (value.profiles) {
+    for (const kind of providerKinds) {
+      const profile = value.profiles[kind];
+      if (!profile) continue;
+      const normalized = normalizeProviderProfile(profile);
+      const hasAny = Boolean(normalized.providerBaseUrl || normalized.providerModel || normalized.providerApiKey);
+      if (hasAny && !isProviderConfigured(normalized)) {
+        context.addIssue({
+          code: "custom",
+          path: ["profiles", kind],
+          message: `“${providerKindLabels[kind]}”配置不完整：请同时填写接口地址、模型名称和 API Key，或全部留空。`,
+        });
+      }
+    }
     const hasConfiguredProfile = [value.profiles.metered, value.profiles.plan]
       .some((profile) => profile && isProviderConfigured(normalizeProviderProfile(profile)));
-    if (!hasConfiguredProfile) context.addIssue({ code: z.ZodIssueCode.custom, path: ["profiles"], message: "至少需要填写一组完整的 AI 接口配置。" });
+    if (!hasConfiguredProfile) context.addIssue({ code: "custom", path: ["profiles"], message: "至少需要填写一组完整的 AI 接口配置。" });
     return;
   }
   if (!value.providerBaseUrl || !value.providerModel || !value.providerApiKey) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["providerBaseUrl"], message: "请填写一组完整的 AI 接口配置。" });
+    context.addIssue({ code: "custom", path: ["providerBaseUrl"], message: "请填写一组完整的 AI 接口配置。" });
   }
 });
 

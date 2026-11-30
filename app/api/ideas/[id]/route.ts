@@ -23,7 +23,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (unauthorized) return unauthorized;
   const { id } = await params;
   try {
-    archiveIdea(id);
+    if (!archiveIdea(id)) return NextResponse.json({ error: "找不到这个想法。" }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (error) {
     return errorResponse(error);

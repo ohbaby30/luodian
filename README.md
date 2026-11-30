@@ -91,6 +91,8 @@ git pull --ff-only
 docker compose up -d --build
 ```
 
+> **旧部署升级提示**：新版 `compose.yml` 已在顶层固定 `name: luodian`。如果你此前不是以 `luodian` 作为 Compose 项目名部署的（可先运行 `docker compose ls` 查看原项目名），直接执行 `docker compose up -d` 会尝试启动第二个容器并冲突端口；请沿用原项目名执行 `docker compose -p <原项目名> up -d --build`，或先对旧项目执行 `docker compose -p <原项目名> down`（不要加 `-v`，保留 `luodian_data` 卷）后再按默认项目名 `luodian` 启动。
+
 ## 故障排查
 
 ### `docker compose config` 报错

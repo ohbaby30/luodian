@@ -17,7 +17,11 @@ const profileInput = z.object({
 export function GET(request: NextRequest) {
   const unauthorized = requireAuth(request);
   if (unauthorized) return unauthorized;
-  return NextResponse.json({ profile: getSettings().profile });
+  try {
+    return NextResponse.json({ profile: getSettings().profile });
+  } catch (error) {
+    return errorResponse(error);
+  }
 }
 
 export async function PUT(request: NextRequest) {

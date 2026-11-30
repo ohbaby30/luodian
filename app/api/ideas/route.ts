@@ -12,7 +12,11 @@ const createSchema = z.object({ rawText: z.string().min(3, "请先写下至少�
 export function GET(request: NextRequest) {
   const unauthorized = requireAuth(request);
   if (unauthorized) return unauthorized;
-  return NextResponse.json({ ideas: listIdeas() });
+  try {
+    return NextResponse.json({ ideas: listIdeas() });
+  } catch (error) {
+    return errorResponse(error);
+  }
 }
 
 export async function POST(request: NextRequest) {

@@ -243,22 +243,39 @@ export function saveProviderSettings(input: {
   });
 }
 
-export function saveProviderProfiles(input: Partial<Record<ProviderKind, ProviderProfileInput>>): void {
-  const current = getSettings();
-  const profiles = current.providerProfiles ?? { metered: emptyProviderProfile(), plan: emptyProviderProfile() };
-  const next: ProviderProfiles = { metered: { ...profiles.metered }, plan: { ...profiles.plan } };
+export function mergeProviderProfiles(
+  currentProfiles: ProviderProfiles,
+  input: Partial<Record<ProviderKind, ProviderProfileInput>>,
+): ProviderProfiles {
+  const next: ProviderProfiles = {
+    metered: { ...currentProfiles.metered },
+    plan: { ...currentProfiles.plan },
+  };
   for (const kind of providerKinds) {
     const profile = input[kind];
     if (!profile) continue;
-    const currentProfile = profiles[kind];
+    const baseUrl = profile.providerBaseUrl.trim();
+    const model = profile.providerModel.trim();
+    const incomingKey = profile.providerApiKey?.trim() || "";
+    if (!baseUrl && !model && !incomingKey) {
+      next[kind] = emptyProviderProfile();
+      continue;
+    }
+    const currentProfile = currentProfiles[kind];
     next[kind] = {
-      providerBaseUrl: profile.providerBaseUrl.trim(),
-      providerModel: profile.providerModel.trim(),
-      providerApiKey: profile.providerApiKey?.trim() || currentProfile.providerApiKey,
+      providerBaseUrl: baseUrl,
+      providerModel: model,
+      providerApiKey: incomingKey || currentProfile.providerApiKey,
       providerOptions: normalizeProviderOptions({ ...currentProfile.providerOptions, ...profile.providerOptions }),
     };
   }
-  updateProviderColumns(next, nowIso());
+  return next;
+}
+
+export function saveProviderProfiles(input: Partial<Record<ProviderKind, ProviderProfileInput>>): void {
+  const current = getSettings();
+  const profiles = current.providerProfiles ?? { metered: emptyProviderProfile(), plan: emptyProviderProfile() };
+  updateProviderColumns(mergeProviderProfiles(profiles, input), nowIso());
 }
 
 export function saveProfile(profile: Profile): Profile {
@@ -268,15 +285,24 @@ export function saveProfile(profile: Profile): Profile {
   return normalized;
 }
 
+function parseLatestAnalysis(value: string | null): AnalysisResult | null {
+  const rawAnalysis = parseJson<unknown>(value, null);
+  if (!rawAnalysis) return null;
+  try {
+    return normalizeAnalysisResult(rawAnalysis);
+  } catch {
+    return null;
+  }
+}
+
 function mapIdea(row: IdeaRow): IdeaRecord {
-  const rawAnalysis = parseJson<unknown>(row.latest_analysis_json, null);
   return {
     id: row.id,
     title: row.title,
     rawText: row.raw_text,
     target: row.target,
     status: row.status,
-    latestAnalysis: rawAnalysis ? normalizeAnalysisResult(rawAnalysis) : null,
+    latestAnalysis: parseLatestAnalysis(row.latest_analysis_json),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     archivedAt: row.archived_at,
@@ -311,18 +337,40 @@ export function createIdea(input: { rawText: string; target: PromptTarget }): Id
 }
 
 export function setIdeaProviderKind(id: string, providerKind: ProviderKind): void {
-  getDb().prepare("UPDATE ideas SET provider_kind = ?, updated_at = ? WHERE id = ?")
-    .run(providerKind, nowIso(), id);
+  const result = getDb().prepare("UPDATE ideas SET provider_kind = ?, updated_at = ? WHERE id = ? AND archived_at IS NULL AND (provider_kind IS NULL OR provider_kind = ?)")
+    .run(providerKind, nowIso(), id, providerKind);
+  if (result.changes === 0) {
+    const row = getDb().prepare("SELECT archived_at FROM ideas WHERE id = ?").get(id) as { archived_at: string | null } | undefined;
+    if (!row || row.archived_at !== null) throw new Error("这条想法已归档，不能继续分析或收口。");
+    throw new Error("这个想法已经绑定其他 AI 接口，不能在并发处理中覆盖。");
+  }
+}
+
+export function getLatestAnalysisSnapshotId(ideaId: string): string | null {
+  const row = getDb()
+    .prepare("SELECT id FROM analysis_snapshots WHERE idea_id = ? ORDER BY rowid DESC LIMIT 1")
+    .get(ideaId) as { id: string } | undefined;
+  return row?.id ?? null;
+}
+
+export function getRawLatestAnalysisJson(ideaId: string): string | null {
+  const row = getDb()
+    .prepare("SELECT latest_analysis_json FROM ideas WHERE id = ?")
+    .get(ideaId) as { latest_analysis_json: string | null } | undefined;
+  return row?.latest_analysis_json ?? null;
 }
 
 export function updateIdeaStatus(id: string, status: IdeaStatus): void {
-  getDb().prepare("UPDATE ideas SET status = ?, updated_at = ? WHERE id = ?").run(status, nowIso(), id);
+  const result = getDb().prepare("UPDATE ideas SET status = ?, updated_at = ? WHERE id = ? AND archived_at IS NULL")
+    .run(status, nowIso(), id);
+  if (result.changes === 0) throw new Error("这条想法已归档，不能继续分析或收口。");
 }
 
 export function saveAnalysis(id: string, analysis: AnalysisResult): void {
   const now = nowIso();
-  getDb().prepare("UPDATE ideas SET title = ?, status = ?, latest_analysis_json = ?, updated_at = ? WHERE id = ?")
+  const result = getDb().prepare("UPDATE ideas SET title = ?, status = ?, latest_analysis_json = ?, updated_at = ? WHERE id = ? AND archived_at IS NULL")
     .run(analysis.title || "未命名想法", analysis.status === "ready" ? "ready" : "clarifying", json(analysis), now, id);
+  if (result.changes === 0) throw new Error("这条想法已归档，不能继续分析或收口。");
   getDb().prepare("INSERT INTO analysis_snapshots (id, idea_id, data_json, created_at) VALUES (?, ?, ?, ?)")
     .run(randomUUID(), id, json(analysis), now);
 }
@@ -377,13 +425,13 @@ export function savePrompt(input: {
   analysis: AnalysisResult;
   includeExtensions: boolean;
 }): PromptRecord {
+  updateIdeaStatus(input.ideaId, "finalized");
   const id = randomUUID();
   const createdAt = nowIso();
   getDb().prepare(`
     INSERT INTO prompt_versions (id, idea_id, target, content, analysis_json, include_extensions, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(id, input.ideaId, input.target, input.content, json(input.analysis), input.includeExtensions ? 1 : 0, createdAt);
-  updateIdeaStatus(input.ideaId, "finalized");
   return { id, ideaId: input.ideaId, target: input.target, content: input.content, analysis: input.analysis, includeExtensions: input.includeExtensions, createdAt };
 }
 
@@ -402,9 +450,10 @@ export function listPrompts(ideaId: string): PromptRecord[] {
   }));
 }
 
-export function archiveIdea(id: string): void {
+export function archiveIdea(id: string): boolean {
   const now = nowIso();
-  getDb().prepare("UPDATE ideas SET status = 'archived', archived_at = ?, updated_at = ? WHERE id = ?").run(now, now, id);
+  const result = getDb().prepare("UPDATE ideas SET status = 'archived', archived_at = ?, updated_at = ? WHERE id = ?").run(now, now, id);
+  return result.changes > 0;
 }
 
 export function deleteArchivedIdea(id: string): boolean {

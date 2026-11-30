@@ -13,7 +13,7 @@ const passwordInput = z.object({
   confirmPassword: z.string().min(8, "请再次输入至少 8 位的新密码。"),
 }).superRefine((value, context) => {
   if (value.newPassword !== value.confirmPassword) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["confirmPassword"], message: "两次输入的新密码不一致。" });
+    context.addIssue({ code: "custom", path: ["confirmPassword"], message: "两次输入的新密码不一致。" });
   }
 });
 

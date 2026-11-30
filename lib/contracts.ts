@@ -52,14 +52,14 @@ export const analysisResultSchema = z
     if (value.status === "needs_input") {
       if (!value.question?.trim()) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["question"],
           message: "需要追问时必须提供一个问题。",
         });
       }
       if (!value.questionReason?.trim()) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["questionReason"],
           message: "需要追问时必须说明提问原因。",
         });
@@ -68,7 +68,7 @@ export const analysisResultSchema = z
 
     if (value.status === "ready" && (value.question || value.questionReason)) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["question"],
         message: "准备收口时不能继续挂着未回答的问题。",
       });
@@ -76,7 +76,7 @@ export const analysisResultSchema = z
 
     if (value.status === "ready" && value.analysisVersion >= 2 && value.closureMode === "normal" && !isCoreComplete(value)) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["deliverables"],
         message: "正常收口至少需要目标、交付物、范围内内容和验收标准。",
       });
@@ -130,7 +130,8 @@ function renderLooseText(value: unknown): string {
 }
 
 function normalizeStringArray(value: unknown): unknown {
-  if (value === null || value === undefined) return value;
+  if (value === null) return [];
+  if (value === undefined) return value;
   if (Array.isArray(value)) return value.map(renderLooseText).filter(Boolean);
   if (value && typeof value === "object") {
     return Object.entries(value as Record<string, unknown>)

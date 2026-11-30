@@ -14,13 +14,17 @@ export class ProviderError extends Error {
 
 function parseJsonContent(content: string): unknown {
   const trimmed = content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  const start = trimmed.indexOf("{");
-  const end = trimmed.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new ProviderError("AI 没有返回可解析的结构化结果。", 502);
   try {
-    return JSON.parse(trimmed.slice(start, end + 1));
+    return JSON.parse(trimmed);
   } catch {
-    throw new ProviderError("AI 返回了无效 JSON，无法继续收口。", 502);
+    const start = trimmed.indexOf("{");
+    const end = trimmed.lastIndexOf("}");
+    if (start < 0 || end <= start) throw new ProviderError("AI 没有返回可解析的结构化结果。", 502);
+    try {
+      return JSON.parse(trimmed.slice(start, end + 1));
+    } catch {
+      throw new ProviderError("AI 返回了无效 JSON，无法继续收口。", 502);
+    }
   }
 }
 
@@ -39,7 +43,7 @@ function structuredError(error: unknown): string {
   if (error instanceof ZodError) {
     return error.issues
       .slice(0, 4)
-      .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
+      .map((issue) => `${issue.path.map(String).join(".") || "root"}: ${issue.message}`)
       .join("；");
   }
   if (error instanceof Error && error.message) return error.message;
@@ -101,7 +105,8 @@ async function requestProvider(
       const detail = typeof payload === "object" && payload && "error" in payload
         ? JSON.stringify(payload.error)
         : response.statusText || "响应不是有效 JSON";
-      throw new ProviderError(`AI 接口返回 ${response.status}：${detail}`, response.status);
+      const status = response.status === 401 || response.status === 403 ? 502 : response.status;
+      throw new ProviderError(`AI 接口返回 ${response.status}：${detail}`, status);
     }
     if (contentType.includes("text/event-stream")) {
       throw new ProviderError("AI 接口返回了流式响应，本应用需要非流式 Chat Completions。", 502);
@@ -140,9 +145,10 @@ async function structuredRequest<T>(
     ], { structured: true }, providerKind);
     try {
       return parse(parseJsonContent(repair));
-    } catch {
-      if (error instanceof ProviderError) throw error;
-      throw new ProviderError(`AI 返回的结构化结果不符合要求：${detail}`, 502);
+    } catch (repairError) {
+      if (repairError instanceof ProviderError) throw repairError;
+      const repairDetail = structuredError(repairError);
+      throw new ProviderError(`AI 返回的结构化结果不符合要求：${repairDetail || detail}`, 502);
     }
   }
 }

@@ -58,3 +58,7 @@ export function BusyButton({ busy, busyLabel, children, className = "", disabled
 export function ErrorNotice({ message }: { message: string }) {
   return <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">{message}</div>;
 }
+
+export function isAuthRequired(response: Response, data: unknown): boolean {
+  return response.status === 401 && typeof data === "object" && data !== null && (data as { code?: unknown }).code === "auth_required";
+}

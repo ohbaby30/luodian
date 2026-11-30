@@ -8,13 +8,24 @@ function keyPath(): string {
   return path.join(getDataDir(), ".luodian-key");
 }
 
+let cachedKey: { file: string; key: Buffer } | null = null;
+
+export function clearKeyCache(): void {
+  cachedKey = null;
+}
+
 function getKey(): Buffer {
   const file = keyPath();
-  if (!fs.existsSync(file)) {
-    fs.writeFileSync(file, crypto.randomBytes(32), { mode: 0o600 });
+  if (cachedKey && cachedKey.file === file) return cachedKey.key;
+  try {
+    fs.writeFileSync(file, crypto.randomBytes(32), { flag: "wx", mode: 0o600 });
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "EEXIST") throw error;
   }
   const key = fs.readFileSync(file);
   if (key.length !== 32) throw new Error("落点数据密钥损坏，请从备份恢复 data 目录。");
+  cachedKey = { file, key };
   return key;
 }
 

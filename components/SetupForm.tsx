@@ -20,18 +20,27 @@ export default function SetupForm() {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [profiles, setProfiles] = useState<ProviderProfilesForm>({
-    metered: { ...blankProviderProfile(), providerBaseUrl: "https://api.openai.com/v1" },
+    metered: blankProviderProfile(),
     plan: blankProviderProfile(),
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit(event: React.FormEvent) {
-    event.preventDefault(); setBusy(true); setError("");
-    const response = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password, profiles: { metered: providerPayload(profiles.metered), plan: providerPayload(profiles.plan) } }) });
-    const data = await response.json();
-    if (!response.ok) setError(data.error || "初始化失败。"); else router.push("/");
-    setBusy(false);
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password, profiles: { metered: providerPayload(profiles.metered), plan: providerPayload(profiles.plan) } }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) setError(data.error || "初始化失败。");
+      else router.push("/");
+    } catch {
+      setError("初始化失败，请检查网络后重试。");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <form onSubmit={submit} className="card space-y-5 p-6 sm:p-8">
