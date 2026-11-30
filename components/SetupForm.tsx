@@ -46,7 +46,7 @@ export default function SetupForm() {
   return <form onSubmit={submit} className="card space-y-5 p-6 sm:p-8">
     {error && <ErrorNotice message={error} />}
     <label className="block"><span className="mb-2 block text-sm font-semibold">落点访问密码</span><input className="input" type="password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="至少 8 位" /></label>
-    <div className="border-t border-ink/10 pt-5"><p className="text-sm font-semibold">AI 接口</p><p className="muted mt-1">普通 API 和 Token/Coding Plan 可以只填写一组，也可以同时填写；Key 会加密保存在服务器数据卷。</p></div>
+    <div className="border-t-2 border-ink/15 pt-5"><p className="text-sm font-black text-ink">AI 接口</p><p className="mt-1 text-xs text-slate">可任填一组或两组，Key 将加密保存在服务端数据卷。</p></div>
     {providerKinds.map((kind) => <ProviderProfileFields key={kind} kind={kind} value={profiles[kind]} onChange={(value) => setProfiles({ ...profiles, [kind]: value })} />)}
     <button className="button-primary w-full" disabled={busy}>{busy ? "正在建立落点…" : "完成初始化"}</button>
   </form>;

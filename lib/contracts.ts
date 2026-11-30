@@ -208,14 +208,14 @@ function routeTechnicalItems(value: AnalysisResult): AnalysisResult {
   const delegatedTasks = [...value.delegatedTasks];
   const userGaps: string[] = [];
   for (const gap of value.gaps) {
-    if (isTechnicalItem(gap)) delegatedTasks.push({ task: gap, reason: "这是执行 Agent 可以自行查证或决定的技术细节。" });
+    if (isTechnicalItem(gap)) delegatedTasks.push({ task: gap, reason: "这是目标 AI 可以自行查证或决定的技术细节。" });
     else userGaps.push(gap);
   }
 
   let question = value.question;
   let questionReason = value.questionReason;
   if (question && isTechnicalItem(question)) {
-    delegatedTasks.push({ task: question, reason: questionReason || "这是执行 Agent 可以自行查证或决定的技术细节。" });
+    delegatedTasks.push({ task: question, reason: questionReason || "这是目标 AI 可以自行查证或决定的技术细节。" });
     question = null;
     questionReason = null;
   }
@@ -233,7 +233,7 @@ function routeTechnicalItems(value: AnalysisResult): AnalysisResult {
       status = "ready";
     } else {
       question = "请补充仍会影响结果的核心需求：目标、交付物、范围内内容或验收标准。";
-      questionReason = "这些核心信息不足时，执行 Agent 无法可靠判断交付结果。";
+      questionReason = "这些核心信息不足时，目标 AI 无法可靠判断交付结果。";
     }
   }
 
@@ -351,7 +351,7 @@ export function buildPromptBlueprint(input: PromptBlueprintInput): string {
     section("风险", value.risks),
   ];
 
-  sections.push(section("Agent 自行研究/决策事项", delegated));
+  sections.push(section("目标 AI 自行研究/决策事项", delegated));
   sections.push(section("当前仍需用户决定", userDecisions));
 
   if (profile.defaultContext.trim()) {
@@ -368,7 +368,7 @@ export function buildPromptBlueprint(input: PromptBlueprintInput): string {
   if (value.closureMode === "forced") {
     sections.push(
       "## 强制收口说明",
-      "这是一次强制收口：部分需求未经用户确认。执行 Agent 不要把开放决策当成已确认事实，应采用可逆、保守的默认值，并在结果中标记这些选择。",
+      "这是一次强制收口：部分需求未经用户确认。目标 AI 不要把开放决策当成已确认事实，应采用可逆、保守的默认值，并在结果中标记这些选择。",
       "",
     );
   }
@@ -381,7 +381,7 @@ export function buildPromptBlueprint(input: PromptBlueprintInput): string {
       : "如果关键事实不足，请先只提出一个最重要的问题；如果已经足够，请直接完成任务。",
     "",
     "## 输出要求",
-    "先列出你采用的目标、事实、关键假设和执行 Agent 自行处理的事项；然后给出结果；最后列出未验证事项、开放决策和下一步。",
+    "先列出你采用的目标、事实、关键假设和目标 AI 自行处理的事项；然后给出结果；最后列出未验证事项、开放决策和下一步。",
   );
 
   return sections.join("\n").trim();

@@ -38,7 +38,7 @@ export function ideaToMarkdown(input: { idea: IdeaRecord; turns: TurnRecord[]; p
     markdownList(lines, "约束", analysis.constraints);
     markdownList(lines, "验收标准", analysis.acceptanceCriteria);
     markdownList(lines, "仍待确认的缺口", analysis.gaps);
-    markdownList(lines, "Agent 自行研究/决策事项", analysis.delegatedTasks.map((item) => `${item.task}（${item.reason}）`));
+    markdownList(lines, "目标 AI 自行研究/决策事项", analysis.delegatedTasks.map((item) => `${item.task}（${item.reason}）`));
     markdownList(lines, "当前仍需用户决定", analysis.openDecisions);
     markdownList(lines, "矛盾或冲突", analysis.contradictions);
     markdownList(lines, "风险", analysis.risks);
@@ -56,7 +56,7 @@ export function ideaToMarkdown(input: { idea: IdeaRecord; turns: TurnRecord[]; p
   );
   if (turns.length === 0) lines.push("暂无追问。", "");
   for (const turn of turns) {
-    const answer = turn.resolution === "delegated" ? "（已委派给执行 Agent）" : turn.answer || "（未回答）";
+    const answer = turn.resolution === "delegated" ? "（已委派给目标 AI）" : turn.answer || "（未回答）";
     lines.push(`### 问题 ${turn.sequence}`, turn.question, "", `提问原因：${turn.reason}`, `处理结果：${turn.resolution}`, "", `回答：${answer}`, "");
   }
   for (const prompt of prompts) {

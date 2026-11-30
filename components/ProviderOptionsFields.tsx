@@ -48,14 +48,13 @@ const thinkingOptions: Array<{ value: ProviderThinkingMode; label: string }> = [
 ];
 
 export function ProviderOptionsFields({ value, onChange }: Props) {
-  return <details className="rounded-2xl border border-ink/10 bg-mist/60 p-4">
-    <summary className="cursor-pointer text-sm font-semibold">高级兼容设置</summary>
-    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+  return <details className="rounded-lg border-2 border-ink bg-white p-3.5">
+    <summary className="cursor-pointer text-xs font-bold text-ink">高级兼容设置</summary>
+    <div className="mt-3.5 grid gap-3.5 sm:grid-cols-2">
       <SelectField label="鉴权方式" value={value.authMode} options={authOptions} onChange={(authMode) => onChange({ ...value, authMode })} />
       <SelectField label="最大输出参数" value={value.tokenMode} options={tokenOptions} onChange={(tokenMode) => onChange({ ...value, tokenMode })} />
       <SelectField label="JSON mode" value={value.jsonMode} options={jsonOptions} onChange={(jsonMode) => onChange({ ...value, jsonMode })} />
       <SelectField label="thinking" value={value.thinkingMode} options={thinkingOptions} onChange={(thinkingMode) => onChange({ ...value, thinkingMode })} />
     </div>
-    <p className="muted mt-4 text-sm leading-6">默认自动识别常见接口；其他 Token/Coding Plan 可按服务商文档覆盖鉴权头和请求参数。普通 OpenAI 兼容接口保持 Bearer + max_tokens。</p>
   </details>;
 }

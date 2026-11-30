@@ -35,15 +35,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="shell-inner">
         <header className="topbar">
           <Link href="/" className="brand">
-            <span className="brand-mark">落</span>
-            <span><span className="brand-word">落点</span><span className="brand-note ml-3">把想法推进到可验证的结果</span></span>
+            <span className="brand-mark" aria-hidden="true" />
+            <span className="brand-word">落点</span>
           </Link>
-          <nav className="flex items-center gap-1" aria-label="主导航">
-            <Link className={`nav-link ${pathname === "/" ? "active" : ""}`} href="/">想法</Link>
+          <nav className="flex items-center gap-1.5" aria-label="主导航">
+            <Link className={`nav-link ${pathname === "/" ? "active" : ""}`} href="/">首页</Link>
             <Link className={`nav-link ${pathname.startsWith("/settings") ? "active" : ""}`} href="/settings">设置</Link>
             <Link className={`nav-link ${pathname.startsWith("/archived") ? "active" : ""}`} href="/archived">已归档</Link>
             <SourceLink />
-            <button className="nav-link" disabled={loggingOut} onClick={logout}>{loggingOut ? "退出中…" : "退出"}</button>
+            <button className="nav-link text-apricot hover:bg-pink-50 hover:text-apricot" disabled={loggingOut} onClick={logout}>{loggingOut ? "退出中…" : "退出"}</button>
           </nav>
         </header>
         {logoutError && <div className="mb-6"><ErrorNotice message={logoutError} /></div>}

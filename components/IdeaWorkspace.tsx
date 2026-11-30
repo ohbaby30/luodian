@@ -11,11 +11,28 @@ import { BusyButton, ErrorNotice, Loading, StatusPill, TargetSelect, isAuthRequi
 type Snapshot = { idea: IdeaRecord; analysis: AnalysisResult | null; turns: TurnRecord[]; prompts: PromptRecord[] };
 
 function ListBlock({ title, values }: { title: string; values: string[] }) {
-  return <div><h3 className="mb-2 text-sm font-semibold text-ink">{title}</h3>{values.length ? <ul className="space-y-2">{values.map((value, index) => <li key={`${value}-${index}`} className="text-sm leading-6 text-slate">{value}</li>)}</ul> : <p className="text-sm text-slate/60">暂无</p>}</div>;
+  return (
+    <div>
+      <h3 className="mb-1.5 text-xs font-black text-ink">{title}</h3>
+      {values.length ? (
+        <ul className="list-disc space-y-1 pl-4 text-xs leading-5 text-slate">
+          {values.map((value, index) => <li key={`${value}-${index}`}>{value}</li>)}
+        </ul>
+      ) : (
+        <p className="text-xs text-slate/60">暂无</p>
+      )}
+    </div>
+  );
 }
 
 function turnIsPending(turn: TurnRecord): boolean {
   return (turn.resolution || (turn.answer?.trim() ? "answered" : "pending")) === "pending";
+}
+
+function getActiveStep(snapshot: Snapshot, hasOpenTurn: boolean): 1 | 2 | 3 {
+  if (snapshot.prompts.length > 0 || snapshot.idea.status === "finalized") return 3;
+  if (snapshot.analysis || hasOpenTurn) return 2;
+  return 1;
 }
 
 export default function IdeaWorkspace({ id }: { id: string }) {
@@ -81,7 +98,7 @@ export default function IdeaWorkspace({ id }: { id: string }) {
     return () => { cancelled = true; };
   }, [analyze, id, load]);
 
-  if (loading) return <Loading label="正在整理你的想法…" />;
+  if (loading) return <Loading label="正在整理想法…" />;
   if (error && !snapshot) return <ErrorNotice message={error} />;
   if (!snapshot) return <ErrorNotice message="找不到这个想法。" />;
 
@@ -101,6 +118,12 @@ export default function IdeaWorkspace({ id }: { id: string }) {
       || analysis.gaps.length > 0
       || analysis.openDecisions.length > 0
     ));
+  const activeStep = getActiveStep(snapshot, Boolean(visibleOpenTurn));
+  const steps = [
+    { step: 1, label: "1. 梳理" },
+    { step: 2, label: "2. 补缺口" },
+    { step: 3, label: "3. 输出 Prompt" },
+  ] as const;
 
   async function chooseProvider(providerKind: ProviderKind) {
     setBusy(true);
@@ -169,7 +192,7 @@ export default function IdeaWorkspace({ id }: { id: string }) {
 
   async function forceFinalize() {
     if (!analysis || busy) return;
-    if (!window.confirm("仍有未确认的信息。强制收口会把它们记录为开放决策，并让执行 Agent 使用保守默认值。要继续吗？")) return;
+    if (!window.confirm("仍有未确认的信息。强制收口会把它们记录为开放决策，并让目标 AI 使用保守默认值。要继续吗？")) return;
     if (!window.confirm("最后确认：这些开放决策可能改变结果。仍然强制收口并生成提示词吗？")) return;
     setBusy(true);
     setError("");
@@ -188,7 +211,7 @@ export default function IdeaWorkspace({ id }: { id: string }) {
 
   async function archive() {
     if (busy) return;
-    if (!confirm("把这条想法归档吗？归档后仍保留在数据里。")) return;
+    if (!confirm("归档这条想法吗？归档后可随时在已归档中查看。")) return;
     setBusy(true);
     setError("");
     try {
@@ -218,22 +241,234 @@ export default function IdeaWorkspace({ id }: { id: string }) {
     }
   }
 
-  return <div className="space-y-8">
-    <div className="flex flex-wrap items-center justify-between gap-4"><div><Link href={isArchived ? "/archived" : "/"} className="muted hover:text-ink">{isArchived ? "← 返回已归档" : "← 返回想法"}</Link><div className="mt-4 flex flex-wrap items-center gap-3"><h1 className="text-3xl font-semibold tracking-tight">{snapshot.idea.title}</h1><StatusPill status={snapshot.idea.status} /></div></div><div className="flex flex-wrap gap-2"><a className="button-secondary" href={`/api/ideas/${id}/export`}>导出 Markdown</a><a className="button-secondary" href={`/api/ideas/${id}/export?format=json`}>导出 JSON</a>{!isArchived && <button className="button-quiet" disabled={busy} onClick={archive}>归档</button>}</div></div>
-    {error && <ErrorNotice message={error} />}
-    {isArchived && <div className="rounded-2xl border border-ink/15 bg-mist/60 px-4 py-3 text-sm leading-6 text-slate">这条想法已归档，当前处于只读状态；你可以继续查看需求简报、历史追问、复制提示词或导出内容。</div>}
-    {!isArchived && !analysis && providerChoices.length > 0 && <section className="card border-apricot/30 p-6"><p className="eyebrow mb-3">开始分析</p><h2 className="section-title">选择本次使用的 AI 接口</h2><p className="muted mt-3">你保存了两组接口。选定后，这个想法后续的追问和提示词生成都会继续使用同一组。</p><div className="mt-5 flex flex-col gap-3 sm:flex-row">{providerChoices.map((providerKind) => <BusyButton key={providerKind} type="button" className="button-primary" busy={busy} busyLabel="正在分析…" onClick={() => chooseProvider(providerKind)}>{providerKindLabels[providerKind]}</BusyButton>)}</div></section>}
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-      <div className="space-y-6">
-        <section className="card p-6"><p className="eyebrow mb-3">原始想法</p><p className="whitespace-pre-wrap text-base leading-8">{snapshot.idea.rawText}</p></section>
-        {visibleOpenTurn && <section className="card border-apricot/30 p-6"><p className="eyebrow mb-3">下一个关键问题</p><h2 className="text-xl font-semibold leading-8">{visibleOpenTurn.question}</h2><p className="muted mt-3">为什么问：{visibleOpenTurn.reason}</p><form onSubmit={sendAnswer} className="mt-5 space-y-3"><textarea className="textarea min-h-32" value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="回答这个问题，不需要写得漂亮。" /><div className="flex flex-wrap gap-3"><BusyButton className="button-primary" busy={busy} busyLabel="继续整理…" disabled={!answer.trim()}>回答并继续</BusyButton><BusyButton type="button" className="button-secondary" busy={busy} busyLabel="正在委派…" onClick={delegate}>交给执行 Agent</BusyButton></div></form></section>}
-        {analysis && <section className="card p-6"><div className="mb-6 flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow mb-2">需求简报</p><h2 className="section-title">当前理解</h2></div><div className="flex flex-wrap justify-end gap-2"><span className="tag">置信度：{analysis.confidence}</span>{snapshot.idea.providerKind && <span className="tag">分析接口：{providerKindLabels[snapshot.idea.providerKind]}</span>}</div></div><div className="grid gap-6 sm:grid-cols-2"><ListBlock title="目标" values={[analysis.objective || "暂无"]} /><ListBlock title="背景" values={[analysis.background || "暂无"]} /><ListBlock title="使用者" values={[analysis.audience || "暂无"]} /><ListBlock title="交付物" values={analysis.deliverables} /><ListBlock title="范围内" values={analysis.inScope} /><ListBlock title="范围外" values={analysis.outOfScope} /><ListBlock title="优先级" values={analysis.priorities} /><ListBlock title="用户偏好" values={analysis.preferences} /><ListBlock title="可选延伸" values={analysis.optionalExtensions} /><ListBlock title="已确认事实" values={analysis.facts} /><ListBlock title="当前假设" values={analysis.assumptions} /><ListBlock title="约束" values={analysis.constraints} /><ListBlock title="缺口 / 矛盾" values={[...analysis.gaps, ...analysis.contradictions]} /><ListBlock title="风险" values={analysis.risks} /><ListBlock title="验收标准" values={analysis.acceptanceCriteria} /></div>{analysis.delegatedTasks.length > 0 && <div className="mt-8 border-t border-ink/10 pt-6"><ListBlock title="Agent 自行研究 / 决策" values={analysis.delegatedTasks.map((item) => `${item.task}（${item.reason}）`)} /></div>}{analysis.openDecisions.length > 0 && <div className="mt-8 border-t border-ink/10 pt-6"><ListBlock title="当前仍需用户决定" values={analysis.openDecisions} /></div>}</section>}
-        {completedTurns.length > 0 && <section className="card p-6"><div className="mb-4 flex items-center justify-between"><div><p className="eyebrow mb-2">澄清过程</p><h2 className="section-title">历史追问记录</h2></div><span className="muted">{completedTurns.length} 条</span></div><div className="space-y-4">{completedTurns.map((turn) => <article key={turn.id} className="rounded-2xl border border-ink/10 bg-paper/55 p-4"><div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-apricot">问题 {turn.sequence}</span><span className="tag">{turn.resolution === "delegated" ? "已委派执行 Agent" : "已回答"}</span></div><p className="mt-2 font-semibold leading-6 text-ink">{turn.question}</p><p className="muted mt-1 text-xs">原因：{turn.reason}</p><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate">{turn.resolution === "delegated" ? "已交给执行 Agent 自行处理。" : turn.answer}</p></article>)}</div></section>}
+  return (
+    <div className="space-y-5">
+      {/* Top Action & 3-Step Progress Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href={isArchived ? "/archived" : "/"} className="button-secondary">
+          {isArchived ? "← 已归档" : "← 看板"}
+        </Link>
+
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+          {steps.map((item, idx) => {
+            const isDone = item.step < activeStep;
+            const isCurrent = item.step === activeStep;
+            const pillClass = isCurrent
+              ? (item.step === 3 ? "bg-apricot text-white border-ink" : "bg-cobalt text-white border-ink")
+              : isDone
+                ? "bg-ink text-white border-ink"
+                : "bg-white text-ink border-ink";
+            return (
+              <div key={item.step} className="flex items-center gap-1.5">
+                {idx > 0 && <span className="text-slate">→</span>}
+                <span className={`rounded border px-2.5 py-1 ${pillClass}`}>{item.label}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a className="button-secondary" href={`/api/ideas/${id}/export`}>导出 MD</a>
+          <a className="button-secondary" href={`/api/ideas/${id}/export?format=json`}>导出 JSON</a>
+          {!isArchived && <button type="button" className="button-quiet" disabled={busy} onClick={archive}>归档</button>}
+        </div>
       </div>
-      <aside className="space-y-6">
-        {!isArchived && <section className="card p-6"><p className="eyebrow mb-3">收口</p><h2 className="section-title">把它收口成提示词</h2><p className="muted mt-3">必要缺口会先变成一个关键问题；回答或委派完成、分析显示“可以收口”后，才能生成最终版本。</p>{analysis?.optionalExtensions?.length ? <label className="mt-5 flex gap-3 rounded-2xl bg-mist/70 p-4 text-sm leading-6"><input className="mt-1" type="checkbox" checked={includeExtensions} onChange={(event) => setIncludeExtensions(event.target.checked)} /><span><strong>加入可选延伸</strong><br /><span className="text-slate">仅在你明确选择时，才会写进最终提示词。</span></span></label> : null}<form onSubmit={finalize} className="mt-5 space-y-3"><label className="block"><span className="mb-2 block text-sm font-semibold">提示词用途</span><TargetSelect value={target} onChange={setTarget} /></label><BusyButton className="button-primary w-full" busy={busy} busyLabel="正在生成…" disabled={finalizeDisabled}>生成最终提示词</BusyButton></form>{canForceFinalize && <div className="mt-5 rounded-2xl border border-apricot/30 bg-apricot/10 p-4"><p className="text-sm leading-6 text-slate">还有未确认信息时，可以把它们保留为开放决策，再让执行 Agent 采用保守默认值。</p><button type="button" className="button-secondary mt-3 w-full" disabled={busy} onClick={forceFinalize}>强制收口并生成</button></div>}</section>}
-        {snapshot.prompts.length > 0 && <section className="card p-6"><div className="mb-4 flex items-center justify-between"><div><h2 className="section-title">提示词版本</h2></div><span className="muted">{snapshot.prompts.length}</span></div>{copyError && <ErrorNotice message={copyError} />}<div className="space-y-4">{snapshot.prompts.map((prompt) => <article key={prompt.id} className="rounded-2xl border border-ink/10 bg-paper/65 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><span className="tag">{targetLabels[prompt.target] ?? prompt.target}</span>{prompt.includeExtensions && <span className="tag">含可选延伸</span>}<span className="text-xs text-slate">{new Date(prompt.createdAt).toLocaleString("zh-CN")}</span></div><button type="button" className="button-quiet" onClick={() => copyPrompt(prompt)}>{copied === prompt.id ? "已复制" : "复制"}</button></div><p className="mt-4 max-h-64 overflow-auto whitespace-pre-wrap text-sm leading-7 text-slate">{prompt.content}</p></article>)}</div></section>}
-      </aside>
+
+      {/* Title Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-black tracking-tight text-ink">{snapshot.idea.title}</h1>
+          <StatusPill status={snapshot.idea.status} />
+        </div>
+        {analysis && (
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span className="tag">置信度：{analysis.confidence}</span>
+            {snapshot.idea.providerKind && <span className="tag">{providerKindLabels[snapshot.idea.providerKind]}</span>}
+          </div>
+        )}
+      </div>
+
+      {error && <ErrorNotice message={error} />}
+
+      {isArchived && (
+        <div className="rounded-lg border-2 border-ink bg-white px-4 py-3 text-xs font-semibold text-slate">
+          已归档只读模式：可继续查看需求简报、历史问答、复制或导出内容。
+        </div>
+      )}
+
+      {!isArchived && !analysis && providerChoices.length > 0 && (
+        <section className="card p-6">
+          <p className="eyebrow mb-2">选择 AI 接口</p>
+          <p className="text-sm font-medium text-slate">选定后，后续追问与生成 Prompt 将使用同一组接口。</p>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+            {providerChoices.map((providerKind) => (
+              <BusyButton key={providerKind} type="button" className="button-primary" busy={busy} busyLabel="正在分析…" onClick={() => chooseProvider(providerKind)}>
+                {providerKindLabels[providerKind]}
+              </BusyButton>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Focused Question Card */}
+      {visibleOpenTurn && (
+        <section className="card p-6">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="eyebrow">当前待定问题</span>
+            <span className="text-xs font-bold text-slate">第 {visibleOpenTurn.sequence} 轮</span>
+          </div>
+          <h2 className="text-lg font-black leading-7 text-ink">{visibleOpenTurn.question}</h2>
+          <p className="mt-1.5 text-xs font-medium text-slate">原因：{visibleOpenTurn.reason}</p>
+          <form onSubmit={sendAnswer} className="mt-4 space-y-3">
+            <textarea
+              className="textarea min-h-24"
+              value={answer}
+              onChange={(event) => setAnswer(event.target.value)}
+              placeholder="输入你的决定或补充说明…"
+            />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <BusyButton className="button-primary" busy={busy} busyLabel="处理中…" disabled={!answer.trim()}>
+                提交回答
+              </BusyButton>
+              <BusyButton type="button" className="button-accent" busy={busy} busyLabel="委派中…" onClick={delegate}>
+                交给目标 AI
+              </BusyButton>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {/* Lower Two-Column Brief & Prompt Terminal */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)]">
+        <div className="space-y-5">
+          {analysis && (
+            <section className="card p-5 space-y-4">
+              <div className="flex items-center justify-between border-b-2 border-ink/10 pb-3">
+                <h2 className="section-title">项目简报</h2>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <ListBlock title="目标" values={[analysis.objective || "暂无"]} />
+                <ListBlock title="背景" values={[analysis.background || "暂无"]} />
+                <ListBlock title="使用者" values={[analysis.audience || "暂无"]} />
+                <ListBlock title="交付物" values={analysis.deliverables} />
+                <ListBlock title="范围内" values={analysis.inScope} />
+                <ListBlock title="范围外" values={analysis.outOfScope} />
+                <ListBlock title="优先级" values={analysis.priorities} />
+                <ListBlock title="用户偏好" values={analysis.preferences} />
+                <ListBlock title="可选延伸" values={analysis.optionalExtensions} />
+                <ListBlock title="已确认事实" values={analysis.facts} />
+                <ListBlock title="当前假设" values={analysis.assumptions} />
+                <ListBlock title="约束" values={analysis.constraints} />
+                <ListBlock title="缺口 / 矛盾" values={[...analysis.gaps, ...analysis.contradictions]} />
+                <ListBlock title="风险" values={analysis.risks} />
+                <ListBlock title="验收标准" values={analysis.acceptanceCriteria} />
+              </div>
+              {analysis.delegatedTasks.length > 0 && (
+                <div className="border-t-2 border-ink/10 pt-4">
+                  <ListBlock title="目标 AI 自行研究 / 决策" values={analysis.delegatedTasks.map((item) => `${item.task}（${item.reason}）`)} />
+                </div>
+              )}
+              {analysis.openDecisions.length > 0 && (
+                <div className="border-t-2 border-ink/10 pt-4">
+                  <h3 className="mb-1.5 text-xs font-black text-apricot">当前仍需用户决定</h3>
+                  <ul className="list-disc space-y-1 pl-4 text-xs leading-5 text-ink">
+                    {analysis.openDecisions.map((item, idx) => <li key={`${item}-${idx}`}>{item}</li>)}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
+
+          <section className="card p-5">
+            <h2 className="section-title mb-2">原始想法</h2>
+            <p className="whitespace-pre-wrap text-sm leading-6 text-slate">{snapshot.idea.rawText}</p>
+          </section>
+
+          {completedTurns.length > 0 && (
+            <section className="card p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="section-title">历史追问</h2>
+                <span className="text-xs font-bold text-slate">{completedTurns.length} 条</span>
+              </div>
+              <div className="space-y-3">
+                {completedTurns.map((turn) => (
+                  <article key={turn.id} className="rounded-lg border-2 border-ink bg-slate-50 p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black text-cobalt">问题 {turn.sequence}</span>
+                      <span className="tag">{turn.resolution === "delegated" ? "已委派给目标 AI" : "已回答"}</span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-bold text-ink">{turn.question}</p>
+                    <p className="mt-1 text-xs text-slate">原因：{turn.reason}</p>
+                    <p className="mt-2 whitespace-pre-wrap text-xs font-medium leading-5 text-ink">
+                      {turn.resolution === "delegated" ? "已交给目标 AI 自行处理。" : turn.answer}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <aside className="space-y-5">
+          {snapshot.prompts.length > 0 && (
+            <section className="card p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="section-title">最终 Prompt</h2>
+                <span className="text-xs font-bold text-apricot">{snapshot.prompts.length} 个版本</span>
+              </div>
+              {copyError && <div className="mb-3"><ErrorNotice message={copyError} /></div>}
+              <div className="space-y-4">
+                {snapshot.prompts.map((prompt) => (
+                  <article key={prompt.id} className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="tag">{targetLabels[prompt.target] ?? prompt.target}</span>
+                        {prompt.includeExtensions && <span className="tag">含可选延伸</span>}
+                        <span className="text-[11px] font-semibold text-slate">{new Date(prompt.createdAt).toLocaleString("zh-CN")}</span>
+                      </div>
+                      <button type="button" className="text-xs font-black text-cobalt hover:underline" onClick={() => copyPrompt(prompt)}>
+                        {copied === prompt.id ? "已复制" : "复制"}
+                      </button>
+                    </div>
+                    <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-md border-2 border-ink bg-slate-900 p-3.5 font-mono text-xs leading-6 text-slate-100">
+                      {prompt.content}
+                    </pre>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {!isArchived && (
+            <section className="card p-5 space-y-4">
+              <h2 className="section-title">收口生成 Prompt</h2>
+              {analysis?.optionalExtensions?.length ? (
+                <label className="flex items-start gap-2.5 rounded-lg border-2 border-ink bg-slate-50 p-3 text-xs font-semibold leading-5 text-ink">
+                  <input className="mt-0.5" type="checkbox" checked={includeExtensions} onChange={(event) => setIncludeExtensions(event.target.checked)} />
+                  <span>加入可选延伸到最终 Prompt</span>
+                </label>
+              ) : null}
+              <form onSubmit={finalize} className="space-y-3">
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-bold text-ink">输出用途</span>
+                  <TargetSelect value={target} onChange={setTarget} />
+                </label>
+                <BusyButton className="button-primary w-full" busy={busy} busyLabel="正在生成…" disabled={finalizeDisabled}>
+                  生成最终 Prompt
+                </BusyButton>
+              </form>
+              {canForceFinalize && (
+                <div className="rounded-lg border-2 border-apricot bg-pink-50 p-3.5">
+                  <p className="text-xs font-medium leading-5 text-ink">若暂不补充剩余问题，可记为开放决策并由目标 AI 采用保守默认值。</p>
+                  <button type="button" className="button-secondary mt-2.5 w-full" disabled={busy} onClick={forceFinalize}>
+                    强制收口并生成
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+        </aside>
+      </div>
     </div>
-  </div>;
+  );
 }

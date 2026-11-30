@@ -25,21 +25,38 @@ export const targetLabels: Record<PromptTarget, string> = {
   decision: "决策分析",
 };
 
-export function TargetSelect({ value, onChange }: { value: PromptTarget; onChange: (value: PromptTarget) => void }) {
+export function TargetSelect({ value, onChange, className = "input" }: { value: PromptTarget; onChange: (value: PromptTarget) => void; className?: string }) {
   return (
-    <select className="input" value={value} onChange={(event) => onChange(event.target.value as PromptTarget)}>
+    <select className={className} value={value} onChange={(event) => onChange(event.target.value as PromptTarget)}>
       {Object.entries(targetLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
     </select>
   );
 }
 
+const statusStyles: Record<string, { label: string; className: string }> = {
+  draft: { label: "待分析", className: "border-ink bg-slate-100 text-ink" },
+  clarifying: { label: "补缺口", className: "border-cobalt bg-blue-50 text-cobalt" },
+  ready: { label: "可收口", className: "border-emerald-700 bg-emerald-50 text-emerald-800" },
+  finalized: { label: "已有提示词", className: "border-apricot bg-pink-50 text-apricot" },
+  archived: { label: "已归档", className: "border-slate/50 bg-slate-100 text-slate" },
+};
+
 export function StatusPill({ status }: { status: string }) {
-  const labels: Record<string, string> = { draft: "待分析", clarifying: "正在补缺口", ready: "可以收口", finalized: "已有提示词", archived: "已归档" };
-  return <span className="tag">{labels[status] || status}</span>;
+  const item = statusStyles[status];
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded border px-2 py-0.5 text-xs font-bold ${item?.className ?? "border-ink bg-slate-100 text-ink"}`}>
+      {item?.label ?? status}
+    </span>
+  );
 }
 
 export function Loading({ label = "正在整理…" }: { label?: string }) {
-  return <div className="muted flex items-center gap-2"><span className="h-2 w-2 animate-pulse rounded-full bg-apricot" />{label}</div>;
+  return (
+    <div className="muted flex items-center gap-2.5 font-semibold text-ink">
+      <span className="h-2.5 w-2.5 animate-pulse bg-cobalt" />
+      {label}
+    </div>
+  );
 }
 
 type BusyButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
@@ -49,14 +66,20 @@ type BusyButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">
 };
 
 export function BusyButton({ busy, busyLabel, children, className = "", disabled, ...props }: BusyButtonProps) {
-  return <button {...props} className={className} disabled={busy || disabled} aria-busy={busy}>
-    {busy && <span className="thinking-spinner" aria-hidden="true" />}
-    <span>{busy ? busyLabel : children}</span>
-  </button>;
+  return (
+    <button {...props} className={className} disabled={busy || disabled} aria-busy={busy}>
+      {busy && <span className="thinking-spinner" aria-hidden="true" />}
+      <span>{busy ? busyLabel : children}</span>
+    </button>
+  );
 }
 
 export function ErrorNotice({ message }: { message: string }) {
-  return <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">{message}</div>;
+  return (
+    <div role="alert" className="rounded-lg border-2 border-rose-700 bg-rose-50 px-4 py-3 text-sm font-semibold leading-6 text-rose-800">
+      {message}
+    </div>
+  );
 }
 
 export function isAuthRequired(response: Response, data: unknown): boolean {

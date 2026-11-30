@@ -186,7 +186,7 @@ export async function analyzeIdea(input: {
 新分析必须输出 analysisVersion=2（JSON number，不能加引号）。字段必须包含：status、title、objective、background、audience、facts、assumptions、constraints、deliverables、inScope、outOfScope、priorities、preferences、gaps、contradictions、risks、acceptanceCriteria、delegatedTasks、openDecisions、optionalExtensions、question、questionReason、confidence、closureMode。
 核心完成条件是 objective、至少一个 deliverables、至少一个 inScope 和至少一个 acceptanceCriteria；只有核心条件完整且没有用户必须确认的 gap 时才能 status=ready，否则 status=needs_input。
 gaps 只放会改变用户意图、范围、优先级、受众、授权或验收的用户决策，不要把技术事实或实现选择放进 gaps。
-技术事实、文件/路径、工具、版本、依赖、API、部署命令、发布位置等可以由执行 Agent 自行查证或决定的事项，必须放进 delegatedTasks（每项包含 task 和 reason），不要拿它们向用户提问。
+技术事实、文件/路径、工具、版本、依赖、API、部署命令、发布位置等可以由目标 AI 自行查证或决定的事项，必须放进 delegatedTasks（每项包含 task 和 reason），不要拿它们向用户提问。
 只有一个最重要的用户问题可以放进 question，并说明 questionReason；没有用户问题时 question 和 questionReason 必须为 null。
 无法从输入确认但不影响继续的内容放进 assumptions；用户明确的偏好放进 preferences；额外创意只能放入 optionalExtensions，不得混入 facts、constraints 或 acceptanceCriteria。
 除 delegatedTasks 外，facts、assumptions、constraints、deliverables、inScope、outOfScope、priorities、preferences、gaps、contradictions、risks、acceptanceCriteria、openDecisions、optionalExtensions 全部必须是字符串数组；每个数组元素必须是字符串，不能使用对象或键值结构。delegatedTasks 必须是 [{"task":"...","reason":"..."}]，question 和 questionReason 必须是字符串或 null，confidence 必须是字符串 "low"、"medium" 或 "high"，不能输出数字评分。
@@ -206,8 +206,8 @@ export async function polishPrompt(input: {
 }): Promise<string> {
   const system = `你是提示词编辑器。把用户提供的提示词蓝图整理成一份可直接复制给目标 AI 的中文提示词。
 只做澄清、排序和表达优化，不新增事实，不删除约束，不把待确认内容伪装成确定事实。
-保留完整需求简报、Agent 自行研究/决策事项、当前仍需用户决定、未知和验收标准。
-如果蓝图标记为强制收口，必须保留强制收口说明，并要求执行 Agent 对开放决策采用可逆、保守的默认值。输出 JSON：{"prompt":"..."}。`;
+保留完整需求简报、目标 AI 自行研究/决策事项、当前仍需用户决定、未知和验收标准。
+如果蓝图标记为强制收口，必须保留强制收口说明，并要求目标 AI 对开放决策采用可逆、保守的默认值。输出 JSON：{"prompt":"..."}。`;
   const result = await structuredRequest(input.settings, system, input.blueprint, (value) => {
     const prompt = (value as { prompt?: unknown }).prompt;
     if (typeof prompt !== "string" || !prompt.trim()) throw new ProviderError("AI 没有返回最终提示词。", 502);

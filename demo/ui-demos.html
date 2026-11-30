@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>落点 · 5 套独立 UI Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    .hidden { display: none !important; }
+    html, body { margin: 0; padding: 0; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    /* Top Demo Switcher */
+    #demo-bar {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 9999;
+      display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+      background: rgba(12, 14, 22, 0.88); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      max-width: calc(100vw - 24px); overflow-x: auto; white-space: nowrap;
+    }
+    .bar-btn {
+      border: 0; background: transparent; color: #94a3b8; font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: all .18s ease;
+    }
+    .bar-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .bar-btn.active { background: #ffffff; color: #090b10; }
+    .bar-sep { width: 1px; height: 16px; background: rgba(255,255,255,0.16); margin: 0 2px; flex-shrink: 0; }
+    .view-pill {
+      border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06);
+      color: #e2e8f0; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .view-pill.active { border-color: #38bdf8; color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+
+    .demo-root { display: none; min-height: 100vh; }
+    .demo-root.active { display: block; }
+
+    /* UI 1: 全息悬浮坞 */
+    .u1-bg {
+      min-height: 100vh; background: #060714; color: #f8fafc; position: relative; overflow-x: hidden;
+      background-image:
+        radial-gradient(600px 400px at 20% 15%, rgba(124, 58, 237, 0.24), transparent 70%),
+        radial-gradient(560px 420px at 82% 80%, rgba(6, 182, 212, 0.22), transparent 70%);
+    }
+    .u1-glass {
+      background: rgba(18, 20, 42, 0.62); backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* UI 2: 酸性便当格 */
+    .u2-bg { min-height: 100vh; background: #0b0713; color: #f4f4f5; }
+    .u2-tile { background: #141022; border: 2px solid #2a2144; border-radius: 22px; transition: border-color .18s ease, transform .18s ease; }
+    .u2-tile:hover { border-color: #9333ea; }
+    .u2-acid { background: #d4ff00; color: #09090b; border: 2px solid #d4ff00; border-radius: 22px; }
+
+    /* UI 3: 霓虹极客终端 */
+    .u3-bg {
+      min-height: 100vh; background: #030508; color: #e2e8f0;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.035) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .u3-chamfer { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+    .u3-panel { background: rgba(8, 13, 22, 0.92); border: 1px solid rgba(0, 240, 255, 0.28); }
+
+    /* UI 4: 赛博白昼看板 */
+    .u4-bg {
+      min-height: 100vh; background: #f2f5ff; color: #0f172a;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .u4-card {
+      background: #ffffff; border: 2px solid #0f172a; border-radius: 10px;
+      box-shadow: 4px 4px 0 #0f172a; transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .u4-card:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #2563eb; }
+
+    /* UI 5: 机甲一屏工作台 */
+    .u5-bg { min-height: 100vh; background: #0d0f13; color: #e5e7eb; }
+    .u5-surface { background: #14171f; border: 1px solid #262b38; border-radius: 3px; }
+    .u5-orange { background: #ff5500; color: #0d0f13; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Demo Switcher -->
+  <div id="demo-bar">
+    <button class="bar-btn active" onclick="switchDemo(1)">01 全息悬浮坞</button>
+    <button class="bar-btn" onclick="switchDemo(2)">02 酸性便当格</button>
+    <button class="bar-btn" onclick="switchDemo(3)">03 霓虹极客终端</button>
+    <button class="bar-btn" onclick="switchDemo(4)">04 赛博白昼看板</button>
+    <button class="bar-btn" onclick="switchDemo(5)">05 机甲一屏工作台</button>
+    <span class="bar-sep"></span>
+    <button id="btn-home" class="view-pill active" onclick="switchView('home')">首页</button>
+    <button id="btn-detail" class="view-pill" onclick="switchView('detail')">详情</button>
+  </div>
+
+  <!-- =========================================================
+       UI 1 · 全息悬浮坞（无侧栏无顶栏 · 极光玻璃 Spotlight + 底部浮坞）
+       ========================================================= -->
+  <section id="demo-1" class="demo-root active u1-bg pt-24 pb-32 px-5">
+    <div class="max-w-4xl mx-auto">
+      <div class="flex items-center justify-between mb-10">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-violet-500 to-cyan-400 flex items-center justify-center text-xs font-bold text-slate-950">落</div>
+          <span class="text-base font-semibold tracking-wide text-white">落点</span>
+        </div>
+        <button id="u1-drawer-toggle" onclick="toggleU1Drawer()" class="hidden text-xs px-4 py-2 rounded-full u1-glass text-cyan-300 hover:text-white cursor-pointer">
+          查看简报与 Prompt
+        </button>
+      </div>
+
+      <!-- UI 1 Home -->
+      <div id="u1-home" class="pt-8">
+        <div class="max-w-2xl mx-auto u1-glass rounded-3xl p-6 mb-10">
+          <textarea rows="3" class="w-full bg-transparent text-white placeholder-slate-400 text-base resize-none focus:outline-none" placeholder="先记下你的想法..."></textarea>
+          <div class="flex items-center justify-between pt-4 mt-2 border-t border-white/10">
+            <span class="text-xs text-slate-400">自动拆解并锁定关键问题</span>
+            <button onclick="openIdea('idea-1')" class="px-5 py-2 rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 text-slate-950 text-sm font-bold cursor-pointer hover:opacity-90">
+              记录并分析
+            </button>
+          </div>
+        </div>
+
+        <div class="max-w-3xl mx-auto">
+          <div class="text-xs text-slate-400 mb-4 px-1">近期想法</div>
+          <div class="flex flex-wrap gap-3" id="u1-capsules"></div>
+        </div>
+      </div>
+
+      <!-- UI 1 Detail -->
+      <div id="u1-detail" class="hidden max-w-2xl mx-auto">
+        <div class="flex items-center justify-between mb-6">
+          <button onclick="switchView('home')" class="text-xs text-slate-400 hover:text-white cursor-pointer">← 返回</button>
+          <span class="text-xs px-3 py-1 rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-400/30" data-bind="status"></span>
+        </div>
+        <h1 class="text-2xl font-bold text-white mb-6" data-bind="title"></h1>
+
+        <div class="u1-glass rounded-3xl p-6 mb-5">
+          <div class="text-xs text-violet-300 font-semibold mb-2">当前待定问题</div>
+          <div class="text-lg font-medium text-white mb-5" data-bind="question"></div>
+          <div class="space-y-2.5 mb-5" data-bind="options-list"></div>
+          <input type="text" class="w-full rounded-2xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" placeholder="补充你的决定..." data-bind="custom-input" />
+          <div class="flex flex-wrap gap-3 mt-5">
+            <button onclick="submitAnswer()" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 text-slate-950 text-sm font-bold cursor-pointer">提交回答</button>
+            <button onclick="delegateToAI()" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-sm font-medium cursor-pointer">交给目标 AI</button>
+            <button onclick="finalizeIdea()" class="ml-auto px-4 py-2.5 rounded-full border border-white/15 text-xs text-slate-300 hover:text-white cursor-pointer">生成最终 Prompt</button>
+          </div>
+        </div>
+        <div class="text-xs text-emerald-300 min-h-[18px]" data-bind="feedback"></div>
+      </div>
+    </div>
+
+    <!-- UI 1 Slide Drawer (Brief & Prompt) -->
+    <div id="u1-drawer" class="hidden fixed top-20 right-5 bottom-24 w-[380px] max-w-[calc(100vw-40px)] u1-glass rounded-3xl p-6 overflow-y-auto z-50">
+      <div class="flex items-center justify-between mb-5">
+        <span class="text-sm font-bold text-white">项目简报与 Prompt</span>
+        <button onclick="toggleU1Drawer()" class="text-xs text-slate-400 hover:text-white cursor-pointer">关闭</button>
+      </div>
+      <div class="space-y-4 text-sm">
+        <div>
+          <div class="text-xs text-slate-400 mb-1">核心目标</div>
+          <div class="text-slate-100" data-bind="goal"></div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-400 mb-1">已锁定</div>
+          <ul class="space-y-1 text-slate-200 list-disc pl-4" data-bind="locked-list"></ul>
+        </div>
+        <div>
+          <div class="text-xs text-slate-400 mb-1">交由目标 AI 决策</div>
+          <ul class="space-y-1 text-cyan-300 list-disc pl-4" data-bind="ai-list"></ul>
+        </div>
+        <div class="pt-4 border-t border-white/10">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs text-slate-400">最终 Prompt</span>
+            <button onclick="copyPrompt()" class="text-xs text-cyan-300 hover:underline cursor-pointer" data-bind="copy-btn">复制</button>
+          </div>
+          <pre class="mono text-xs bg-black/40 border border-white/10 rounded-2xl p-3.5 text-slate-200 whitespace-pre-wrap leading-relaxed" data-bind="prompt"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- UI 1 Floating Bottom Dock -->
+    <nav class="fixed bottom-6 left-1/2 -translate-x-1/2 u1-glass rounded-full px-3 py-2 flex items-center gap-1 z-40">
+      <button onclick="switchView('home')" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-white/15 text-white cursor-pointer">首页</button>
+      <button onclick="toastMsg('已打开设置')" class="px-4 py-1.5 rounded-full text-xs font-medium text-slate-300 hover:text-white cursor-pointer">设置</button>
+      <button onclick="toastMsg('已打开已归档')" class="px-4 py-1.5 rounded-full text-xs font-medium text-slate-300 hover:text-white cursor-pointer">已归档</button>
+      <button onclick="toastMsg('已打开 GitHub')" class="px-4 py-1.5 rounded-full text-xs font-medium text-slate-300 hover:text-white cursor-pointer">GitHub</button>
+      <button onclick="toastMsg('已退出登录')" class="px-4 py-1.5 rounded-full text-xs font-medium text-rose-300 hover:text-rose-200 cursor-pointer">退出</button>
+    </nav>
+  </section>
+
+
+  <!-- =========================================================
+       UI 2 · 酸性便当格（紫黑底 + 荧光酸绿撞色 · 块状 Bento Grid）
+       ========================================================= -->
+  <section id="demo-2" class="demo-root u2-bg pt-20 pb-14 px-5">
+    <div class="max-w-6xl mx-auto">
+      <!-- Slim Top Bar -->
+      <header class="flex items-center justify-between mb-7">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-xl bg-[#d4ff00] text-black font-black text-sm tracking-tight">落点</span>
+          <span class="text-xs text-purple-300/70 font-medium">工作台</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="switchView('home')" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold cursor-pointer">首页</button>
+          <button onclick="toastMsg('已打开设置')" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold cursor-pointer">设置</button>
+          <button onclick="toastMsg('已打开已归档')" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold cursor-pointer">已归档</button>
+          <button onclick="toastMsg('已打开 GitHub')" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold cursor-pointer">GitHub</button>
+          <button onclick="toastMsg('已退出')" class="px-3.5 py-1.5 rounded-xl bg-purple-600/30 text-purple-200 text-xs font-semibold cursor-pointer">退出</button>
+        </div>
+      </header>
+
+      <!-- UI 2 Home Bento -->
+      <div id="u2-home" class="grid grid-cols-12 gap-4">
+        <div class="col-span-12 lg:col-span-8 u2-acid p-6 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-black">新想法</span>
+            <span class="mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-black text-[#d4ff00]">01</span>
+          </div>
+          <textarea rows="3" class="w-full bg-black/10 rounded-xl p-3.5 text-black placeholder-black/50 text-sm font-medium resize-none focus:outline-none mb-4" placeholder="输入你的想法，直接拆解为可执行需求..."></textarea>
+          <div class="flex justify-end">
+            <button onclick="openIdea('idea-1')" class="px-6 py-2.5 rounded-xl bg-black text-[#d4ff00] text-sm font-extrabold cursor-pointer hover:scale-[1.02] transition">
+              记录并分析 →
+            </button>
+          </div>
+        </div>
+
+        <div class="col-span-12 lg:col-span-4 u2-tile p-6 flex flex-col justify-between">
+          <div>
+            <div class="text-xs text-purple-300 font-bold mb-2">全局状态</div>
+            <div class="text-4xl font-black text-white mb-1">3</div>
+            <div class="text-xs text-slate-400">2 个进行中 · 1 个已有提示词</div>
+          </div>
+          <button onclick="openIdea('idea-1')" class="mt-6 w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold cursor-pointer">
+            继续最近一条
+          </button>
+        </div>
+
+        <div class="col-span-12 lg:col-span-8 u2-tile p-6">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-sm font-bold text-white">进行中的想法</span>
+            <span class="text-xs text-purple-400">点击进入</span>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3" id="u2-active-grid"></div>
+        </div>
+
+        <div class="col-span-12 lg:col-span-4 u2-tile p-6">
+          <div class="text-sm font-bold text-white mb-4">已有提示词</div>
+          <div class="space-y-3" id="u2-done-list"></div>
+        </div>
+      </div>
+
+      <!-- UI 2 Detail Bento -->
+      <div id="u2-detail" class="hidden grid grid-cols-12 gap-4">
+        <div class="col-span-12 flex items-center justify-between u2-tile px-5 py-3.5">
+          <div class="flex items-center gap-3">
+            <button onclick="switchView('home')" class="text-xs font-bold text-[#d4ff00] cursor-pointer">← 返回</button>
+            <h1 class="text-base font-black text-white" data-bind="title"></h1>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-purple-600/30 text-purple-200 text-xs font-bold" data-bind="status"></span>
+        </div>
+
+        <div class="col-span-12 lg:col-span-7 space-y-4">
+          <div class="u2-tile p-6">
+            <div class="text-xs font-black text-[#d4ff00] mb-2">核心待定问题</div>
+            <div class="text-lg font-bold text-white mb-4" data-bind="question"></div>
+            <div class="space-y-2 mb-4" data-bind="options-list"></div>
+            <input type="text" class="w-full rounded-xl bg-black/40 border border-purple-500/30 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#d4ff00]" placeholder="输入自定义决定..." data-bind="custom-input" />
+            <div class="flex flex-wrap gap-2.5 mt-4">
+              <button onclick="submitAnswer()" class="px-5 py-2.5 rounded-xl bg-[#d4ff00] text-black text-xs font-black cursor-pointer">提交回答</button>
+              <button onclick="delegateToAI()" class="px-5 py-2.5 rounded-xl bg-purple-600/30 text-purple-200 text-xs font-bold cursor-pointer">交给目标 AI</button>
+            </div>
+            <div class="text-xs text-[#d4ff00] mt-3 min-h-[16px]" data-bind="feedback"></div>
+          </div>
+
+          <div class="u2-tile p-6">
+            <div class="text-sm font-bold text-white mb-3">项目简报</div>
+            <div class="text-xs text-slate-400 mb-1">目标</div>
+            <div class="text-sm text-white mb-3" data-bind="goal"></div>
+            <div class="grid sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <div class="text-slate-400 mb-1.5">已锁定</div>
+                <ul class="space-y-1 text-slate-200 list-disc pl-4" data-bind="locked-list"></ul>
+              </div>
+              <div>
+                <div class="text-slate-400 mb-1.5">交由目标 AI 决策</div>
+                <ul class="space-y-1 text-[#d4ff00] list-disc pl-4" data-bind="ai-list"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-span-12 lg:col-span-5 u2-tile p-6 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-bold text-white">最终 Prompt</span>
+            <div class="flex gap-2">
+              <button onclick="finalizeIdea()" class="px-3 py-1 rounded-lg bg-purple-600 text-white text-xs font-bold cursor-pointer">生成</button>
+              <button onclick="copyPrompt()" class="px-3 py-1 rounded-lg bg-white/10 text-white text-xs font-bold cursor-pointer" data-bind="copy-btn">复制</button>
+            </div>
+          </div>
+          <pre class="mono flex-1 text-xs bg-black/50 border border-purple-500/20 rounded-xl p-4 text-slate-200 whitespace-pre-wrap leading-relaxed" data-bind="prompt"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- =========================================================
+       UI 3 · 霓虹极客终端（纯黑网格 · 青/品红折角 + 等宽列表 + 50/50 分屏）
+       ========================================================= -->
+  <section id="demo-3" class="demo-root u3-bg pt-16 pb-10 px-4">
+    <!-- 36px Cyber Top Bar -->
+    <div class="max-w-7xl mx-auto border-b border-cyan-500/30 pb-2.5 mb-5 flex items-center justify-between text-xs mono">
+      <div class="flex items-center gap-4">
+        <span class="text-[#00f0ff] font-bold tracking-wider">落点</span>
+        <button onclick="switchView('home')" class="text-slate-300 hover:text-[#00f0ff] cursor-pointer">首页</button>
+        <button onclick="toastMsg('设置')" class="text-slate-400 hover:text-[#00f0ff] cursor-pointer">设置</button>
+        <button onclick="toastMsg('已归档')" class="text-slate-400 hover:text-[#00f0ff] cursor-pointer">已归档</button>
+        <button onclick="toastMsg('GitHub')" class="text-slate-400 hover:text-[#00f0ff] cursor-pointer">GitHub</button>
+      </div>
+      <button onclick="toastMsg('已退出')" class="text-[#ff1e78] hover:underline cursor-pointer">退出</button>
+    </div>
+
+    <div class="max-w-7xl mx-auto">
+      <!-- UI 3 Home: Command Bar + Monospace Table -->
+      <div id="u3-home">
+        <div class="u3-panel u3-chamfer p-4 mb-6 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <input type="text" class="flex-1 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none" placeholder="输入想法，立即开始结构化拆解..." />
+          <button onclick="openIdea('idea-1')" class="px-5 py-2 bg-[#00f0ff] text-black text-xs font-bold tracking-wide cursor-pointer hover:bg-cyan-300 shrink-0">
+            记录并分析
+          </button>
+        </div>
+
+        <div class="u3-panel overflow-hidden">
+          <div class="grid grid-cols-12 px-4 py-2.5 border-b border-cyan-500/20 text-[11px] mono text-cyan-400">
+            <div class="col-span-2">状态</div>
+            <div class="col-span-6">想法</div>
+            <div class="col-span-2">当前进度</div>
+            <div class="col-span-2 text-right">操作</div>
+          </div>
+          <div id="u3-table" class="divide-y divide-cyan-500/15"></div>
+        </div>
+      </div>
+
+      <!-- UI 3 Detail: Strict 50/50 Split Screen -->
+      <div id="u3-detail" class="hidden">
+        <div class="flex items-center justify-between mb-3 text-xs mono">
+          <button onclick="switchView('home')" class="text-[#00f0ff] hover:underline cursor-pointer">← 返回列表</button>
+          <span class="text-white font-semibold" data-bind="title"></span>
+          <span class="text-[#ff1e78]" data-bind="status"></span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 min-h-[540px]">
+          <!-- Left 50%: Q&A Stream -->
+          <div class="u3-panel u3-chamfer p-5 flex flex-col justify-between">
+            <div>
+              <div class="text-[11px] mono text-[#00f0ff] mb-2">待锁定问题</div>
+              <div class="text-base font-bold text-white mb-4" data-bind="question"></div>
+              <div class="space-y-2 mb-4" data-bind="options-list"></div>
+              <input type="text" class="w-full bg-black/60 border border-cyan-500/30 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#00f0ff]" placeholder="自定义补充..." data-bind="custom-input" />
+            </div>
+            <div class="pt-4 mt-4 border-t border-cyan-500/20">
+              <div class="flex flex-wrap gap-2">
+                <button onclick="submitAnswer()" class="px-4 py-2 bg-[#00f0ff] text-black text-xs font-bold cursor-pointer">提交回答</button>
+                <button onclick="delegateToAI()" class="px-4 py-2 border border-[#ff1e78] text-[#ff1e78] text-xs font-bold cursor-pointer">交给目标 AI</button>
+                <button onclick="finalizeIdea()" class="ml-auto px-4 py-2 border border-cyan-500/40 text-cyan-300 text-xs cursor-pointer">生成最终 Prompt</button>
+              </div>
+              <div class="text-xs text-[#00f0ff] mt-2 min-h-[16px]" data-bind="feedback"></div>
+            </div>
+          </div>
+
+          <!-- Right 50%: Tabbed Brief / Prompt -->
+          <div class="u3-panel p-5 flex flex-col">
+            <div class="flex items-center justify-between border-b border-cyan-500/20 pb-3 mb-4">
+              <div class="flex gap-2 text-xs">
+                <button id="u3-tab-brief" onclick="switchU3Tab('brief')" class="px-3 py-1 bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/40 cursor-pointer">项目简报</button>
+                <button id="u3-tab-prompt" onclick="switchU3Tab('prompt')" class="px-3 py-1 text-slate-400 border border-transparent hover:text-white cursor-pointer">最终 Prompt</button>
+              </div>
+              <button onclick="copyPrompt()" class="text-xs text-[#00f0ff] hover:underline cursor-pointer" data-bind="copy-btn">复制</button>
+            </div>
+
+            <div id="u3-pane-brief" class="space-y-4 text-xs">
+              <div>
+                <div class="text-slate-400 mb-1">核心目标</div>
+                <div class="text-white text-sm" data-bind="goal"></div>
+              </div>
+              <div>
+                <div class="text-slate-400 mb-1">已锁定</div>
+                <ul class="space-y-1 text-slate-200 list-disc pl-4" data-bind="locked-list"></ul>
+              </div>
+              <div>
+                <div class="text-slate-400 mb-1">交由目标 AI 决策</div>
+                <ul class="space-y-1 text-[#ff1e78] list-disc pl-4" data-bind="ai-list"></ul>
+              </div>
+            </div>
+
+            <pre id="u3-pane-prompt" class="hidden mono flex-1 text-xs bg-black/70 border border-cyan-500/20 p-4 text-cyan-100 whitespace-pre-wrap leading-relaxed" data-bind="prompt"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- =========================================================
+       UI 4 · 赛博白昼看板（亮色镜之边缘 · 钴蓝/品红硬朗描边 + 3 列 Kanban）
+       ========================================================= -->
+  <section id="demo-4" class="demo-root u4-bg pt-20 pb-12 px-5">
+    <div class="max-w-6xl mx-auto">
+      <header class="u4-card px-5 py-3 mb-6 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-3 h-6 bg-[#2563eb]"></div>
+          <span class="font-black text-base tracking-tight">落点</span>
+        </div>
+        <div class="flex items-center gap-4 text-xs font-bold">
+          <button onclick="switchView('home')" class="hover:text-[#2563eb] cursor-pointer">首页</button>
+          <button onclick="toastMsg('设置')" class="hover:text-[#2563eb] cursor-pointer">设置</button>
+          <button onclick="toastMsg('已归档')" class="hover:text-[#2563eb] cursor-pointer">已归档</button>
+          <button onclick="toastMsg('GitHub')" class="hover:text-[#2563eb] cursor-pointer">GitHub</button>
+          <button onclick="toastMsg('退出')" class="text-[#ec4899] cursor-pointer">退出</button>
+        </div>
+      </header>
+
+      <!-- UI 4 Home: Top Strip + 3-Col Kanban -->
+      <div id="u4-home">
+        <div class="u4-card p-4 mb-6 flex flex-col sm:flex-row gap-3">
+          <input type="text" class="flex-1 bg-slate-100 border-2 border-slate-900 rounded-md px-3.5 py-2 text-sm focus:outline-none focus:bg-white" placeholder="快速记录一个想法..." />
+          <button onclick="openIdea('idea-1')" class="px-5 py-2 bg-[#2563eb] text-white text-sm font-bold rounded-md border-2 border-slate-900 cursor-pointer hover:bg-blue-700">
+            记录并分析
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div>
+            <div class="flex items-center justify-between mb-3 px-1">
+              <span class="text-xs font-black uppercase tracking-wider text-slate-700">待分析</span>
+              <span class="text-xs font-bold px-2 py-0.5 bg-white border border-slate-900 rounded" id="u4-c1-count">0</span>
+            </div>
+            <div class="space-y-3" id="u4-col-1"></div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-3 px-1">
+              <span class="text-xs font-black uppercase tracking-wider text-[#2563eb]">补缺口</span>
+              <span class="text-xs font-bold px-2 py-0.5 bg-white border border-slate-900 rounded" id="u4-c2-count">0</span>
+            </div>
+            <div class="space-y-3" id="u4-col-2"></div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-3 px-1">
+              <span class="text-xs font-black uppercase tracking-wider text-[#ec4899]">已有提示词</span>
+              <span class="text-xs font-bold px-2 py-0.5 bg-white border border-slate-900 rounded" id="u4-c3-count">0</span>
+            </div>
+            <div class="space-y-3" id="u4-col-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- UI 4 Detail: Top Stepper + White Decision Card + Output -->
+      <div id="u4-detail" class="hidden max-w-4xl mx-auto">
+        <div class="flex items-center justify-between mb-5">
+          <button onclick="switchView('home')" class="text-xs font-bold px-3 py-1.5 bg-white border-2 border-slate-900 rounded cursor-pointer">← 看板</button>
+          <div class="flex items-center gap-2 text-xs font-bold">
+            <span class="px-2.5 py-1 bg-slate-900 text-white rounded">1. 梳理</span>
+            <span>→</span>
+            <span class="px-2.5 py-1 bg-[#2563eb] text-white rounded">2. 补缺口</span>
+            <span>→</span>
+            <span class="px-2.5 py-1 bg-white border border-slate-900 rounded">3. 输出 Prompt</span>
+          </div>
+        </div>
+
+        <div class="u4-card p-6 mb-5">
+          <div class="flex items-center justify-between mb-3">
+            <h1 class="text-xl font-black" data-bind="title"></h1>
+            <span class="text-xs font-bold px-2.5 py-1 bg-pink-100 text-[#ec4899] border border-[#ec4899] rounded" data-bind="status"></span>
+          </div>
+          <div class="text-base font-bold mb-4" data-bind="question"></div>
+          <div class="space-y-2 mb-4" data-bind="options-list"></div>
+          <input type="text" class="w-full bg-slate-50 border-2 border-slate-900 rounded-md px-3.5 py-2.5 text-sm focus:outline-none focus:bg-white" placeholder="自定义决定..." data-bind="custom-input" />
+          <div class="flex flex-wrap gap-2.5 mt-4">
+            <button onclick="submitAnswer()" class="px-5 py-2 bg-[#2563eb] text-white text-xs font-bold border-2 border-slate-900 rounded cursor-pointer">提交回答</button>
+            <button onclick="delegateToAI()" class="px-5 py-2 bg-[#ec4899] text-white text-xs font-bold border-2 border-slate-900 rounded cursor-pointer">交给目标 AI</button>
+            <button onclick="finalizeIdea()" class="ml-auto px-4 py-2 bg-white text-slate-900 text-xs font-bold border-2 border-slate-900 rounded cursor-pointer">生成最终 Prompt</button>
+          </div>
+          <div class="text-xs font-bold text-[#2563eb] mt-3 min-h-[16px]" data-bind="feedback"></div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-5">
+          <div class="u4-card p-5 text-xs space-y-3">
+            <div class="font-black text-sm">项目简报</div>
+            <div><span class="font-bold">目标：</span><span data-bind="goal"></span></div>
+            <div>
+              <div class="font-bold mb-1">已锁定</div>
+              <ul class="list-disc pl-4 space-y-1" data-bind="locked-list"></ul>
+            </div>
+            <div>
+              <div class="font-bold mb-1 text-[#ec4899]">交由目标 AI 决策</div>
+              <ul class="list-disc pl-4 space-y-1" data-bind="ai-list"></ul>
+            </div>
+          </div>
+
+          <div class="u4-card p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-black text-sm">最终 Prompt</span>
+              <button onclick="copyPrompt()" class="text-xs font-bold text-[#2563eb] hover:underline cursor-pointer" data-bind="copy-btn">复制</button>
+            </div>
+            <pre class="mono flex-1 text-xs bg-slate-900 text-slate-100 rounded p-3.5 whitespace-pre-wrap leading-relaxed" data-bind="prompt"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- =========================================================
+       UI 5 · 机甲一屏工作台（炭灰 + 机甲橙 · 左 Icon Rail + 常驻列表 + 右侧工作区）
+       ========================================================= -->
+  <section id="demo-5" class="demo-root u5-bg pt-14">
+    <div class="flex min-h-[calc(100vh-56px)] border-t border-[#262b38]">
+      <!-- 56px Left Icon Rail -->
+      <aside class="w-14 shrink-0 bg-[#0a0c10] border-r border-[#262b38] flex flex-col items-center py-4 gap-3">
+        <div class="w-8 h-8 u5-orange flex items-center justify-center font-black text-sm mb-2">落</div>
+        <button onclick="switchView('home')" title="新建想法" class="w-9 h-9 rounded bg-[#1a1f29] hover:bg-[#ff5500] hover:text-black text-xs font-bold cursor-pointer transition">+</button>
+        <button onclick="toastMsg('已归档')" title="已归档" class="w-9 h-9 rounded bg-[#14171f] hover:bg-[#1f2430] text-[11px] text-slate-400 cursor-pointer">档</button>
+        <button onclick="toastMsg('设置')" title="设置" class="w-9 h-9 rounded bg-[#14171f] hover:bg-[#1f2430] text-[11px] text-slate-400 cursor-pointer">设</button>
+        <button onclick="toastMsg('GitHub')" title="GitHub" class="w-9 h-9 rounded bg-[#14171f] hover:bg-[#1f2430] text-[11px] text-slate-400 cursor-pointer">源</button>
+        <button onclick="toastMsg('已退出')" title="退出" class="mt-auto w-9 h-9 rounded bg-[#14171f] hover:text-rose-400 text-[11px] text-slate-500 cursor-pointer">退</button>
+      </aside>
+
+      <!-- Persistent 270px Master Idea List -->
+      <div class="w-[270px] shrink-0 bg-[#10131a] border-r border-[#262b38] flex flex-col">
+        <div class="p-3 border-b border-[#262b38] flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-300">全部想法</span>
+          <button onclick="switchView('home')" class="text-[11px] px-2 py-1 u5-orange font-bold cursor-pointer">新想法</button>
+        </div>
+        <div id="u5-master-list" class="flex-1 divide-y divide-[#1f2430] overflow-y-auto"></div>
+      </div>
+
+      <!-- Right Studio Pane -->
+      <main class="flex-1 p-6 overflow-y-auto">
+        <!-- UI 5 Home (New Idea Composer in Studio) -->
+        <div id="u5-home" class="max-w-2xl mx-auto pt-10">
+          <div class="u5-surface p-6">
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-sm font-bold text-white">新建想法</span>
+              <span class="mono text-[11px] text-[#ff5500]">待录入</span>
+            </div>
+            <textarea rows="5" class="w-full bg-[#0a0c10] border border-[#262b38] p-4 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#ff5500] resize-none mb-4" placeholder="写下你的原始想法..."></textarea>
+            <div class="flex justify-end">
+              <button onclick="openIdea('idea-1')" class="px-6 py-2.5 u5-orange text-xs font-black cursor-pointer hover:brightness-110">
+                记录并分析
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- UI 5 Detail (Single-Screen Studio Workbench) -->
+        <div id="u5-detail" class="hidden max-w-5xl mx-auto space-y-4">
+          <div class="flex items-center justify-between u5-surface px-4 py-3">
+            <h1 class="text-sm font-bold text-white" data-bind="title"></h1>
+            <span class="mono text-xs text-[#ff5500]" data-bind="status"></span>
+          </div>
+
+          <div class="u5-surface p-5">
+            <div class="text-xs text-[#ff5500] font-bold mb-1.5">待定问题</div>
+            <div class="text-base font-bold text-white mb-4" data-bind="question"></div>
+            <div class="grid sm:grid-cols-2 gap-2.5 mb-4" data-bind="options-list"></div>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input type="text" class="flex-1 bg-[#0a0c10] border border-[#262b38] px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#ff5500]" placeholder="输入补充说明..." data-bind="custom-input" />
+              <button onclick="submitAnswer()" class="px-4 py-2 u5-orange text-xs font-black cursor-pointer">提交回答</button>
+              <button onclick="delegateToAI()" class="px-4 py-2 bg-[#1f2430] border border-[#2f3646] text-xs text-slate-200 cursor-pointer">交给目标 AI</button>
+              <button onclick="finalizeIdea()" class="px-4 py-2 border border-[#ff5500] text-[#ff5500] text-xs font-bold cursor-pointer">生成 Prompt</button>
+            </div>
+            <div class="text-xs text-[#ff5500] mt-2.5 min-h-[16px]" data-bind="feedback"></div>
+          </div>
+
+          <div class="grid lg:grid-cols-2 gap-4">
+            <div class="u5-surface p-5 text-xs space-y-3">
+              <div class="font-bold text-white text-sm">项目简报</div>
+              <div><span class="text-slate-400">目标：</span><span class="text-slate-100" data-bind="goal"></span></div>
+              <div>
+                <div class="text-slate-400 mb-1">已锁定</div>
+                <ul class="list-disc pl-4 space-y-1 text-slate-200" data-bind="locked-list"></ul>
+              </div>
+              <div>
+                <div class="text-slate-400 mb-1">交由目标 AI 决策</div>
+                <ul class="list-disc pl-4 space-y-1 text-[#ff5500]" data-bind="ai-list"></ul>
+              </div>
+            </div>
+
+            <div class="u5-surface p-5 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-bold text-white text-sm">最终 Prompt</span>
+                <button onclick="copyPrompt()" class="text-xs text-[#ff5500] hover:underline cursor-pointer" data-bind="copy-btn">复制</button>
+              </div>
+              <pre class="mono flex-1 text-xs bg-[#0a0c10] border border-[#262b38] p-3.5 text-slate-200 whitespace-pre-wrap leading-relaxed" data-bind="prompt"></pre>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 right-6 z-[9999] px-4 py-2 rounded-lg bg-slate-900 text-white text-xs border border-white/15 shadow-lg"></div>
+
+  <script>
+    const ideas = [
+      {
+        id: 'idea-1',
+        title: '做一个轻量播客剪辑工具',
+        status: '补缺口',
+        goal: '上传录音后自动去掉静音与口癖，一键导出成片和文字稿',
+        question: '首选运行形态是什么？',
+        options: ['本地桌面工具，离线运行不上传音频', 'Web 工具，上传到服务端批量处理'],
+        selectedOption: 0,
+        locked: ['支持 MP3 / WAV 导入', '自动静音切除与语气词标记'],
+        aiDelegated: ['具体音频降噪参数由目标 AI 选型'],
+        prompt: '请实现一个播客剪辑工具：\n1. 首选本地运行，支持 MP3/WAV 导入；\n2. 自动检测并裁切超过 0.8s 的静音段落；\n3. 导出现有分段音频与对应文字时间轴。\n4. 降噪算法与波形组件由目标 AI 自行选型。'
+      },
+      {
+        id: 'idea-2',
+        title: '微信账单自动分类看板',
+        status: '待分析',
+        goal: '导入微信月度 CSV 账单，自动归类餐饮/交通/订阅支出并生成趋势图',
+        question: '分类规则以哪种方式为主？',
+        options: ['本地关键词规则优先，未命中再调用模型', '全部交由模型分类并允许手动修正'],
+        selectedOption: 0,
+        locked: ['纯 CSV 本地解析不入库'],
+        aiDelegated: ['图表库选择交由目标 AI 决定'],
+        prompt: '请构建一个微信 CSV 账单分类看板：\n1. 浏览器内完成 CSV 解析；\n2. 优先匹配内置关键词规则表；\n3. 输出月度分类汇总与折线趋势图。'
+      },
+      {
+        id: 'idea-3',
+        title: '个人书签语义检索插件',
+        status: '已有提示词',
+        goal: '给浏览器书签建立本地向量索引，支持用自然语言回忆模糊收藏',
+        question: '已完成全部决策锁定',
+        options: ['保持 Chrome Manifest V3 架构'],
+        selectedOption: 0,
+        locked: ['Manifest V3 扩展', 'Popup 快捷键 Cmd+K 唤起', '支持按域名前缀过滤'],
+        aiDelegated: ['Embedding 模型尺寸由目标 AI 权衡'],
+        prompt: '请开发 Chrome Manifest V3 书签语义检索插件：\n1. 安装后读取书签标题与 URL 建立索引；\n2. 按 Cmd+K 打开悬浮检索框；\n3. Embedding 与本地缓存方案由目标 AI 自行实现。'
+      }
+    ];
+
+    let activeDemo = 1;
+    let activeView = 'home';
+    let currentIdeaId = 'idea-1';
+
+    function getCurrentIdea() {
+      return ideas.find(i => i.id === currentIdeaId) || ideas[0];
+    }
+
+    function switchDemo(num) {
+      activeDemo = num;
+      document.querySelectorAll('.demo-root').forEach(el => el.classList.remove('active'));
+      document.getElementById('demo-' + num).classList.add('active');
+      document.querySelectorAll('.bar-btn').forEach((btn, idx) => {
+        btn.classList.toggle('active', idx + 1 === num);
+      });
+      renderAll();
+    }
+
+    function switchView(view) {
+      activeView = view;
+      document.getElementById('btn-home').classList.toggle('active', view === 'home');
+      document.getElementById('btn-detail').classList.toggle('active', view === 'detail');
+
+      for (let i = 1; i <= 5; i++) {
+        const h = document.getElementById(`u${i}-home`);
+        const d = document.getElementById(`u${i}-detail`);
+        if (h && d) {
+          h.classList.toggle('hidden', view !== 'home');
+          d.classList.toggle('hidden', view !== 'detail');
+        }
+      }
+
+      const drawerBtn = document.getElementById('u1-drawer-toggle');
+      if (drawerBtn) drawerBtn.classList.toggle('hidden', view !== 'detail');
+      if (view !== 'detail') {
+        const drawer = document.getElementById('u1-drawer');
+        if (drawer) drawer.classList.add('hidden');
+      }
+      renderAll();
+    }
+
+    function openIdea(id) {
+      currentIdeaId = id;
+      switchView('detail');
+    }
+
+    function toggleU1Drawer() {
+      document.getElementById('u1-drawer').classList.toggle('hidden');
+    }
+
+    function switchU3Tab(tab) {
+      const briefPane = document.getElementById('u3-pane-brief');
+      const promptPane = document.getElementById('u3-pane-prompt');
+      const bBtn = document.getElementById('u3-tab-brief');
+      const pBtn = document.getElementById('u3-tab-prompt');
+      if (tab === 'brief') {
+        briefPane.classList.remove('hidden');
+        promptPane.classList.add('hidden');
+        bBtn.className = 'px-3 py-1 bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/40 cursor-pointer';
+        pBtn.className = 'px-3 py-1 text-slate-400 border border-transparent hover:text-white cursor-pointer';
+      } else {
+        briefPane.classList.add('hidden');
+        promptPane.classList.remove('hidden');
+        pBtn.className = 'px-3 py-1 bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/40 cursor-pointer';
+        bBtn.className = 'px-3 py-1 text-slate-400 border border-transparent hover:text-white cursor-pointer';
+      }
+    }
+
+    function selectOption(idx) {
+      const idea = getCurrentIdea();
+      idea.selectedOption = idx;
+      renderDetailBindings();
+    }
+
+    function submitAnswer() {
+      const idea = getCurrentIdea();
+      const customInputs = document.querySelectorAll('#demo-' + activeDemo + ' [data-bind="custom-input"]');
+      const customVal = customInputs[0] ? customInputs[0].value.trim() : '';
+      const chosen = customVal || idea.options[idea.selectedOption] || '已确认';
+      if (!idea.locked.includes(chosen)) idea.locked.push(chosen);
+      if (customInputs[0]) customInputs[0].value = '';
+      setFeedback('已锁定决定：' + chosen);
+      renderDetailBindings();
+    }
+
+    function delegateToAI() {
+      const idea = getCurrentIdea();
+      const item = '当前问题交由目标 AI 决策';
+      if (!idea.aiDelegated.includes(item)) idea.aiDelegated.push(item);
+      setFeedback('已交给目标 AI');
+      renderDetailBindings();
+    }
+
+    function finalizeIdea() {
+      const idea = getCurrentIdea();
+      idea.status = '已有提示词';
+      setFeedback('已生成最终 Prompt');
+      renderAll();
+    }
+
+    function copyPrompt() {
+      const idea = getCurrentIdea();
+      if (navigator.clipboard) navigator.clipboard.writeText(idea.prompt).catch(() => {});
+      document.querySelectorAll('[data-bind="copy-btn"]').forEach(el => {
+        el.textContent = '已复制';
+        setTimeout(() => { el.textContent = '复制'; }, 1400);
+      });
+    }
+
+    function setFeedback(msg) {
+      document.querySelectorAll('#demo-' + activeDemo + ' [data-bind="feedback"]').forEach(el => {
+        el.textContent = msg;
+      });
+    }
+
+    function toastMsg(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 1600);
+    }
+
+    function renderHomeLists() {
+      // UI 1 capsules
+      const u1Caps = document.getElementById('u1-capsules');
+      u1Caps.innerHTML = ideas.map(i => `
+        <button onclick="openIdea('${i.id}')" class="u1-glass px-4 py-2.5 rounded-full flex items-center gap-2.5 text-sm text-white hover:border-cyan-400/50 transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full ${i.status === '已有提示词' ? 'bg-emerald-400' : i.status === '补缺口' ? 'bg-cyan-400' : 'bg-violet-400'}"></span>
+          <span>${i.title}</span>
+          <span class="text-xs text-slate-400">${i.status}</span>
+        </button>
+      `).join('');
+
+      // UI 2 bento cards
+      document.getElementById('u2-active-grid').innerHTML = ideas.filter(i => i.status !== '已有提示词').map(i => `
+        <div onclick="openIdea('${i.id}')" class="p-4 rounded-2xl bg-black/40 border border-purple-500/25 hover:border-[#d4ff00] cursor-pointer transition">
+          <div class="text-[11px] font-bold text-[#d4ff00] mb-1">${i.status}</div>
+          <div class="text-sm font-bold text-white mb-1">${i.title}</div>
+          <div class="text-xs text-slate-400 line-clamp-1">${i.goal}</div>
+        </div>
+      `).join('');
+      document.getElementById('u2-done-list').innerHTML = ideas.filter(i => i.status === '已有提示词').map(i => `
+        <div onclick="openIdea('${i.id}')" class="p-3.5 rounded-xl bg-black/40 border border-white/10 hover:border-purple-400 cursor-pointer">
+          <div class="text-xs font-bold text-white">${i.title}</div>
+          <div class="text-[11px] text-purple-300 mt-1">查看 Prompt →</div>
+        </div>
+      `).join('');
+
+      // UI 3 table
+      document.getElementById('u3-table').innerHTML = ideas.map(i => `
+        <div onclick="openIdea('${i.id}')" class="grid grid-cols-12 px-4 py-3 text-xs items-center hover:bg-cyan-500/10 cursor-pointer transition">
+          <div class="col-span-2 mono ${i.status === '已有提示词' ? 'text-emerald-400' : i.status === '补缺口' ? 'text-[#00f0ff]' : 'text-[#ff1e78]'}">${i.status}</div>
+          <div class="col-span-6 font-medium text-white">${i.title}</div>
+          <div class="col-span-2 text-slate-400">${i.locked.length} 项已锁定</div>
+          <div class="col-span-2 text-right text-[#00f0ff] mono">打开 →</div>
+        </div>
+      `).join('');
+
+      // UI 4 kanban
+      const c1 = ideas.filter(i => i.status === '待分析');
+      const c2 = ideas.filter(i => i.status === '补缺口');
+      const c3 = ideas.filter(i => i.status === '已有提示词');
+      document.getElementById('u4-c1-count').textContent = c1.length;
+      document.getElementById('u4-c2-count').textContent = c2.length;
+      document.getElementById('u4-c3-count').textContent = c3.length;
+      const renderKCard = i => `
+        <div onclick="openIdea('${i.id}')" class="u4-card p-4 cursor-pointer">
+          <div class="font-bold text-sm mb-1">${i.title}</div>
+          <div class="text-xs text-slate-600 line-clamp-2">${i.goal}</div>
+        </div>
+      `;
+      document.getElementById('u4-col-1').innerHTML = c1.map(renderKCard).join('');
+      document.getElementById('u4-col-2').innerHTML = c2.map(renderKCard).join('');
+      document.getElementById('u4-col-3').innerHTML = c3.map(renderKCard).join('');
+
+      // UI 5 persistent master list
+      document.getElementById('u5-master-list').innerHTML = ideas.map(i => `
+        <div onclick="openIdea('${i.id}')" class="px-3.5 py-3 cursor-pointer transition ${activeView === 'detail' && i.id === currentIdeaId ? 'bg-[#1a1f29] border-l-2 border-[#ff5500]' : 'hover:bg-[#14171f]'}">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-white truncate">${i.title}</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-[#ff5500]">${i.status}</span>
+            <span class="text-slate-500">${i.locked.length} 已锁</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDetailBindings() {
+      const idea = getCurrentIdea();
+      document.querySelectorAll('[data-bind="title"]').forEach(el => el.textContent = idea.title);
+      document.querySelectorAll('[data-bind="status"]').forEach(el => el.textContent = idea.status);
+      document.querySelectorAll('[data-bind="question"]').forEach(el => el.textContent = idea.question);
+      document.querySelectorAll('[data-bind="goal"]').forEach(el => el.textContent = idea.goal);
+      document.querySelectorAll('[data-bind="prompt"]').forEach(el => el.textContent = idea.prompt);
+
+      document.querySelectorAll('[data-bind="locked-list"]').forEach(el => {
+        el.innerHTML = idea.locked.map(item => `<li>${item}</li>`).join('');
+      });
+      document.querySelectorAll('[data-bind="ai-list"]').forEach(el => {
+        el.innerHTML = idea.aiDelegated.map(item => `<li>${item}</li>`).join('');
+      });
+
+      document.querySelectorAll('[data-bind="options-list"]').forEach(container => {
+        const demoEl = container.closest('.demo-root');
+        const demoId = demoEl ? demoEl.id : 'demo-1';
+        container.innerHTML = idea.options.map((opt, idx) => {
+          const selected = idx === idea.selectedOption;
+          if (demoId === 'demo-4') {
+            return `<button onclick="selectOption(${idx})" class="w-full text-left px-3.5 py-2.5 text-xs font-bold border-2 rounded cursor-pointer ${selected ? 'border-[#2563eb] bg-blue-50 text-[#2563eb]' : 'border-slate-900 bg-white text-slate-800'}">${opt}</button>`;
+          }
+          if (demoId === 'demo-2') {
+            return `<button onclick="selectOption(${idx})" class="w-full text-left px-4 py-2.5 text-xs font-bold rounded-xl border-2 cursor-pointer transition ${selected ? 'border-[#d4ff00] bg-[#d4ff00]/15 text-[#d4ff00]' : 'border-[#2a2144] bg-black/40 text-slate-300 hover:border-purple-500'}">${opt}</button>`;
+          }
+          if (demoId === 'demo-3') {
+            return `<button onclick="selectOption(${idx})" class="w-full text-left px-3.5 py-2 text-xs mono border cursor-pointer transition ${selected ? 'border-[#00f0ff] bg-[#00f0ff]/15 text-[#00f0ff]' : 'border-cyan-500/20 bg-black/60 text-slate-300 hover:border-cyan-500/50'}">${selected ? '> ' : '  '}${opt}</button>`;
+          }
+          if (demoId === 'demo-5') {
+            return `<button onclick="selectOption(${idx})" class="w-full text-left px-3.5 py-2.5 text-xs rounded-[3px] border cursor-pointer transition ${selected ? 'border-[#ff5500] bg-[#ff5500]/15 text-white font-bold' : 'border-[#262b38] bg-[#0a0c10] text-slate-300 hover:border-slate-500'}">${opt}</button>`;
+          }
+          return `<button onclick="selectOption(${idx})" class="w-full text-left px-4 py-3 text-xs rounded-2xl border cursor-pointer transition ${selected ? 'border-cyan-400 bg-white/15 text-white font-semibold' : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'}">${opt}</button>`;
+        }).join('');
+      });
+    }
+
+    function renderAll() {
+      renderHomeLists();
+      renderDetailBindings();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>

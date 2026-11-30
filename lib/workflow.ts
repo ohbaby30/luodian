@@ -66,7 +66,7 @@ function addDelegatedTurn(analysis: AnalysisResult, turn: TurnRecord): AnalysisR
     ...analysis,
     delegatedTasks: [
       ...analysis.delegatedTasks,
-      { task: turn.question, reason: "用户已选择将这项问题交给执行 Agent 处理。" },
+      { task: turn.question, reason: "用户已选择将这项问题交给目标 AI 处理。" },
     ],
   };
 }

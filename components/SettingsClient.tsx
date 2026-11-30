@@ -12,7 +12,7 @@ type Feedback = { kind: "success" | "error"; message: string };
 function FeedbackNotice({ feedback }: { feedback: Feedback | null }) {
   if (!feedback) return null;
   const isError = feedback.kind === "error";
-  return <div role={isError ? "alert" : "status"} aria-live={isError ? "assertive" : "polite"} className={isError ? "rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800" : "rounded-2xl border border-moss/20 bg-mist px-4 py-3 text-sm leading-6 text-moss"}>{feedback.message}</div>;
+  return <div role={isError ? "alert" : "status"} aria-live={isError ? "assertive" : "polite"} className={isError ? "rounded-lg border-2 border-rose-700 bg-rose-50 px-4 py-2.5 text-xs font-semibold leading-5 text-rose-800" : "rounded-lg border-2 border-emerald-700 bg-emerald-50 px-4 py-2.5 text-xs font-semibold leading-5 text-emerald-900"}>{feedback.message}</div>;
 }
 
 export function ProviderTestControl({ kind, feedback, onTest, busy = false }: { kind: ProviderKind; feedback: Feedback | null; onTest: () => void; busy?: boolean }) {
@@ -247,36 +247,37 @@ export default function SettingsClient() {
   if (loading) return <Loading />;
   if (loadError) return <ErrorNotice message={loadError} />;
   return (
-    <div className="w-full max-w-3xl space-y-8">
-      <div>
-        <p className="eyebrow mb-3">个人规则</p>
-        <h1 className="display-title text-3xl sm:text-4xl">让落点更像你</h1>
-        <p className="muted mt-3">这些规则会参与每一次分析，但不会替你确认事实。</p>
-      </div>
+    <div className="w-full max-w-3xl space-y-6">
+      <h1 className="display-title text-2xl sm:text-3xl">系统设置</h1>
 
-      <form onSubmit={saveProfile} className="card space-y-5 p-4 sm:p-6">
-        <h2 className="section-title">个人规则档案</h2>
-        <p className="muted">每行写一条。比如：我重视证据，不喜欢夸张承诺。</p>
-        <label className="block"><span className="mb-2 block text-sm font-semibold">原则</span><textarea className="textarea min-h-24" value={profileDraft.principles} onChange={(e) => setProfileDraft({ ...profileDraft, principles: e.target.value })} /></label>
-        <label className="block"><span className="mb-2 block text-sm font-semibold">表达偏好</span><textarea className="textarea min-h-24" value={profileDraft.preferences} onChange={(e) => setProfileDraft({ ...profileDraft, preferences: e.target.value })} /></label>
-        <label className="block"><span className="mb-2 block text-sm font-semibold">固定限制</span><textarea className="textarea min-h-24" value={profileDraft.constraints} onChange={(e) => setProfileDraft({ ...profileDraft, constraints: e.target.value })} /></label>
-        <label className="block"><span className="mb-2 block text-sm font-semibold">不要做什么</span><textarea className="textarea min-h-24" value={profileDraft.doNotDo} onChange={(e) => setProfileDraft({ ...profileDraft, doNotDo: e.target.value })} /></label>
-        <label className="block"><span className="mb-2 block text-sm font-semibold">默认背景</span><textarea className="textarea min-h-24" value={profileDraft.defaultContext} onChange={(e) => setProfileDraft({ ...profileDraft, defaultContext: e.target.value })} /></label>
+      <form onSubmit={saveProfile} className="card space-y-4 p-5 sm:p-6">
+        <div>
+          <h2 className="section-title">个人规则</h2>
+          <p className="mt-1 text-xs text-slate">每行写一条，将默认参与分析。</p>
+        </div>
+        <label className="block"><span className="mb-1.5 block text-xs font-bold text-ink">原则</span><textarea className="textarea min-h-20" value={profileDraft.principles} onChange={(e) => setProfileDraft({ ...profileDraft, principles: e.target.value })} /></label>
+        <label className="block"><span className="mb-1.5 block text-xs font-bold text-ink">表达偏好</span><textarea className="textarea min-h-20" value={profileDraft.preferences} onChange={(e) => setProfileDraft({ ...profileDraft, preferences: e.target.value })} /></label>
+        <label className="block"><span className="mb-1.5 block text-xs font-bold text-ink">固定限制</span><textarea className="textarea min-h-20" value={profileDraft.constraints} onChange={(e) => setProfileDraft({ ...profileDraft, constraints: e.target.value })} /></label>
+        <label className="block"><span className="mb-1.5 block text-xs font-bold text-ink">不要做什么</span><textarea className="textarea min-h-20" value={profileDraft.doNotDo} onChange={(e) => setProfileDraft({ ...profileDraft, doNotDo: e.target.value })} /></label>
+        <label className="block"><span className="mb-1.5 block text-xs font-bold text-ink">默认背景</span><textarea className="textarea min-h-20" value={profileDraft.defaultContext} onChange={(e) => setProfileDraft({ ...profileDraft, defaultContext: e.target.value })} /></label>
         <FeedbackNotice feedback={profileFeedback} />
         <button className="button-primary w-full sm:w-auto" disabled={savingProfile}>{savingProfile ? "正在保存…" : "保存个人规则"}</button>
       </form>
 
-      <form onSubmit={changePassword} className="card space-y-5 p-4 sm:p-6">
-        <div><h2 className="section-title">访问密码</h2><p className="muted mt-2">修改后当前登录不会退出；下次登录请使用新密码。</p></div>
-        <label className="block"><span className="mb-2 block text-sm font-semibold">当前密码</span><input className="input" type="password" required autoComplete="current-password" value={passwordForm.currentPassword} onChange={(event) => setPasswordForm({ ...passwordForm, currentPassword: event.target.value })} /></label>
-        <label className="block"><span className="mb-2 block text-sm font-semibold">新密码</span><input className="input" type="password" minLength={8} required autoComplete="new-password" value={passwordForm.newPassword} onChange={(event) => setPasswordForm({ ...passwordForm, newPassword: event.target.value })} placeholder="至少 8 位" /></label>
-        <label className="block"><span className="mb-2 block text-sm font-semibold">确认新密码</span><input className="input" type="password" minLength={8} required autoComplete="new-password" value={passwordForm.confirmPassword} onChange={(event) => setPasswordForm({ ...passwordForm, confirmPassword: event.target.value })} /></label>
+      <form onSubmit={changePassword} className="card space-y-4 p-5 sm:p-6">
+        <h2 className="section-title">访问密码</h2>
+        <label className="block"><span className="mb-1.5 block text-xs font-bold text-ink">当前密码</span><input className="input" type="password" required autoComplete="current-password" value={passwordForm.currentPassword} onChange={(event) => setPasswordForm({ ...passwordForm, currentPassword: event.target.value })} /></label>
+        <label className="block"><span className="mb-1.5 block text-xs font-bold text-ink">新密码</span><input className="input" type="password" minLength={8} required autoComplete="new-password" value={passwordForm.newPassword} onChange={(event) => setPasswordForm({ ...passwordForm, newPassword: event.target.value })} placeholder="至少 8 位" /></label>
+        <label className="block"><span className="mb-1.5 block text-xs font-bold text-ink">确认新密码</span><input className="input" type="password" minLength={8} required autoComplete="new-password" value={passwordForm.confirmPassword} onChange={(event) => setPasswordForm({ ...passwordForm, confirmPassword: event.target.value })} /></label>
         <FeedbackNotice feedback={passwordFeedback} />
         <button className="button-primary w-full sm:w-auto" disabled={savingPassword}>{savingPassword ? "正在修改…" : "修改访问密码"}</button>
       </form>
 
-      <form onSubmit={saveProvider} className="card space-y-5 p-4 sm:p-6">
-        <div><h2 className="section-title">AI 接口</h2><p className="muted mt-2">可以只填写一组，也可以同时保存两组。API Key 只在保存时提交，网页不会回显已保存的 Key。</p></div>
+      <form onSubmit={saveProvider} className="card space-y-4 p-5 sm:p-6">
+        <div>
+          <h2 className="section-title">AI 接口</h2>
+          <p className="mt-1 text-xs text-slate">可配置一组或两组接口，已保存的 Key 不会在网页回显。</p>
+        </div>
         {providerKinds.map((kind) => <div key={kind} className="space-y-3"><ProviderProfileFields kind={kind} value={provider[kind]} onChange={(value) => setProvider({ ...provider, [kind]: value })} /><ProviderTestControl kind={kind} feedback={providerTestFeedback[kind]} busy={testingProvider[kind]} onTest={() => testProvider(kind)} /></div>)}
         <div className="flex flex-col gap-3 sm:flex-row"><button className="button-primary w-full sm:w-auto" disabled={savingProvider}>{savingProvider ? "正在保存…" : "保存两组 AI 设置"}</button></div>
         <FeedbackNotice feedback={providerSaveFeedback} />

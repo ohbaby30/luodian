@@ -5,15 +5,16 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#f6fbfc",
-        paper: "#071824",
-        mist: "#173a43",
-        apricot: "#f49ab4",
-        moss: "#c1e6d2",
-        slate: "#cbdde4",
+        ink: "#0f172a",
+        paper: "#f2f5ff",
+        mist: "#e2e8f0",
+        apricot: "#ec4899",
+        cobalt: "#2563eb",
+        moss: "#047857",
+        slate: "#475569",
       },
       boxShadow: {
-        paper: "0 18px 50px rgba(0, 8, 16, 0.28)",
+        paper: "4px 4px 0 #0f172a",
       },
     },
   },
